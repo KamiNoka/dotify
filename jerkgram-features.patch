@@ -1,28 +1,3 @@
-From 330dd7fdbfa891842a55d77547e78c5f30ac16ae Mon Sep 17 00:00:00 2001
-From: Codex <codex@local>
-Date: Wed, 30 Dec 2026 13:42:55 +0000
-Subject: [PATCH] Add chat header capture privacy and account unlock codes
-
----
- .../Sources/AccountContext.swift              |   4 +
- submodules/AppLock/Sources/AppLock.swift      |  12 +-
- .../Source/JerkgramCapturePrivacy.swift       |  54 +++++
- .../PasscodeCore/Sources/Passcode.swift       | 107 +++++++++-
- .../PasscodeDatabaseTransactionTests.swift    |  26 +++
- .../Sources/PasscodeEntryController.swift     |  46 ++++-
- .../JerkgramAccountCodesController.swift      | 195 ++++++++++++++++++
- .../Jerkgram/JerkgramSettingsController.swift |  15 +-
- .../PasscodeOptionsController.swift           |  49 ++++-
- .../Sources/ChatAvatarNavigationNode.swift    |   4 +
- .../Sources/ChatTitleComponent.swift          |  24 +++
- .../TelegramUI/Sources/AppDelegate.swift      |  14 ++
- .../Sources/ApplicationContext.swift          |   4 +-
- .../TelegramUI/Sources/ChatController.swift   |  11 +
- .../Sources/SharedAccountContext.swift        |  93 +++++++--
- 15 files changed, 620 insertions(+), 38 deletions(-)
- create mode 100644 submodules/Display/Source/JerkgramCapturePrivacy.swift
- create mode 100644 submodules/SettingsUI/Sources/Jerkgram/JerkgramAccountCodesController.swift
-
 diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
 index a07218b8..7ada282e 100644
 --- a/submodules/AccountContext/Sources/AccountContext.swift
@@ -697,7 +672,7 @@ index 7cd2b5f9..b9dd707e 100644
      case option(JerkgramOption)
      case ghost, retainChats, secretChats, chatCapture
 diff --git a/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift b/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift
-index f81152e8..828b5773 100644
+index f81152e8..0313f41e 100644
 --- a/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift	
 +++ b/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift	
 @@ -24,13 +24,15 @@ private final class PasscodeOptionsControllerArguments {
@@ -804,6 +779,15 @@ index f81152e8..828b5773 100644
      let arguments = PasscodeOptionsControllerArguments(turnPasscodeOff: {
          guard !sessionState.isUpdating else {
              return
+@@ -683,7 +717,7 @@ public func passcodeOptionsController(context: AccountContext, focusOnItemTag: P
+         })
+     }, changeWalletProtection: { biometrics, enabled in
+         changeWalletProtection(biometrics, enabled)
+-    })
++    }, manageAccountCodes: manageAccountCodes)
+     
+     let signal = combineLatest(context.sharedContext.presentationData, statePromise.get(), passcodeOptionsDataPromise.get()) |> deliverOnMainQueue
+     |> filter { _, state, _ in state.protectionLoaded }
 @@ -702,6 +736,9 @@ public func passcodeOptionsController(context: AccountContext, focusOnItemTag: P
      
      let controller = PasscodeOptionsListController(context: context, state: signal)
@@ -1162,6 +1146,3 @@ index e428fd3a..8e60699d 100644
          self.navigateToChatImpl(accountId, peerId, messageId, true)
      }
      
--- 
-2.56.1
-
