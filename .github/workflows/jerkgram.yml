@@ -1,0 +1,80 @@
+name: Build modified Jerkgram
+on:
+  push:
+    branches: [jerkgram-ipa-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned Jerkgram source and apply feature patch
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h .
+          git clone --depth 1 --branch v2.0.0 --single-branch https://github.com/jerkgram/Jerkgram-iOS.git Jerkgram
+          cd Jerkgram
+          test "$(git rev-parse HEAD)" = b48b6de737316025130c4fe01a4cd2ce28c26794
+          git apply --check ../jerkgram-features.patch
+          git apply ../jerkgram-features.patch
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+          patch = Path('../jerkgram-features.patch').read_text()
+          paths = re.findall(r'^diff --git a/(.+?\.swift) b/', patch, re.M)
+          for path in paths:
+              subprocess.run(['xcrun', 'swiftc', '-frontend', '-parse', path], check=True)
+          print(f'Parsed {len(paths)} changed Swift files with Xcode 27.1')
+          PY
+      - name: Check out pinned dependencies
+        working-directory: Jerkgram
+        run: git submodule update --init --recursive --depth 1 --jobs 6
+      - name: Build ARM64 iPhone IPA
+        working-directory: Jerkgram
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          configuration = dict(
+              bundle_id='app.kaminoka.jerkgram.privacy',
+              api_id='999999999',
+              api_hash='0' * 32,
+              team_id='0000000000',
+              is_internal_build='false',
+              is_appstore_build='false',
+              appstore_id='0',
+              app_specific_url_scheme='jerkgramprivacy',
+              premium_iap_product_id='',
+              enable_siri=False,
+              enable_icloud=False,
+          )
+          Path(os.environ['RUNNER_TEMP'], 'jerkgram-build.json').write_text(json.dumps(configuration))
+          path = Path('build-system/Make/Make.py')
+          source = path.read_text()
+          start = '    bazel_command_line.set_configuration(arguments.configuration)\n'
+          assert source.count(start) >= 1
+          source = source.replace(start, start + '    bazel_command_line.set_disable_provisioning_profiles()\n', 1)
+          path.write_text(source)
+          PY
+          python3 build-system/Make/Make.py build \
+            --configurationPath="$RUNNER_TEMP/jerkgram-build.json" \
+            --xcodeManagedCodesigning \
+            --configuration=debug_arm64 \
+            --buildNumber=244
+          mkdir -p "$RUNNER_TEMP/jerkgram-ipa"
+          cp bazel-bin/Telegram/Telegram.ipa "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
+          unzip -tq "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
+          shasum -a 256 "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jerkgram-Privacy-compile-test
+          path: ${{ runner.temp }}/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa
+          if-no-files-found: error

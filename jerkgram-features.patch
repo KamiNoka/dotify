@@ -1,0 +1,1167 @@
+From 330dd7fdbfa891842a55d77547e78c5f30ac16ae Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Wed, 30 Dec 2026 13:42:55 +0000
+Subject: [PATCH] Add chat header capture privacy and account unlock codes
+
+---
+ .../Sources/AccountContext.swift              |   4 +
+ submodules/AppLock/Sources/AppLock.swift      |  12 +-
+ .../Source/JerkgramCapturePrivacy.swift       |  54 +++++
+ .../PasscodeCore/Sources/Passcode.swift       | 107 +++++++++-
+ .../PasscodeDatabaseTransactionTests.swift    |  26 +++
+ .../Sources/PasscodeEntryController.swift     |  46 ++++-
+ .../JerkgramAccountCodesController.swift      | 195 ++++++++++++++++++
+ .../Jerkgram/JerkgramSettingsController.swift |  15 +-
+ .../PasscodeOptionsController.swift           |  49 ++++-
+ .../Sources/ChatAvatarNavigationNode.swift    |   4 +
+ .../Sources/ChatTitleComponent.swift          |  24 +++
+ .../TelegramUI/Sources/AppDelegate.swift      |  14 ++
+ .../Sources/ApplicationContext.swift          |   4 +-
+ .../TelegramUI/Sources/ChatController.swift   |  11 +
+ .../Sources/SharedAccountContext.swift        |  93 +++++++--
+ 15 files changed, 620 insertions(+), 38 deletions(-)
+ create mode 100644 submodules/Display/Source/JerkgramCapturePrivacy.swift
+ create mode 100644 submodules/SettingsUI/Sources/Jerkgram/JerkgramAccountCodesController.swift
+
+diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
+index a07218b8..7ada282e 100644
+--- a/submodules/AccountContext/Sources/AccountContext.swift
++++ b/submodules/AccountContext/Sources/AccountContext.swift
+@@ -113,6 +113,10 @@ public enum TextLinkItem: Equatable {
+     case hashtag(String?, String)
+ }
+ 
++public protocol JerkgramAccountCodeContext: AnyObject {
++    var isRestrictedAccountSession: Bool { get }
++}
++
+ public final class AccountWithInfo: Equatable {
+     public let account: Account
+     public let peer: EnginePeer
+diff --git a/submodules/AppLock/Sources/AppLock.swift b/submodules/AppLock/Sources/AppLock.swift
+index 0820026f..ac6ce2ab 100644
+--- a/submodules/AppLock/Sources/AppLock.swift
++++ b/submodules/AppLock/Sources/AppLock.swift
+@@ -136,6 +136,7 @@ public final class AppLockContextImpl: AppLockContext {
+     private var lastActiveValue: Bool = false
+     private var biometricAuthenticationState = AppLockBiometricAuthenticationState()
+     private var suppressAutomaticBiometrics = false
++    public var applyAccountUnlock: (([Int64]?) -> Bool)?
+     
+     public init(rootPath: String, window: Window1?, rootController: UIViewController?, applicationBindings: TelegramApplicationBindings, accountManager: AccountManager<TelegramAccountManagerTypes>, presentationDataSignal: Signal<PresentationData, NoError>, lockIconInitialFrame: @escaping () -> CGRect?) {
+         assert(Queue.mainQueue().isCurrent())
+@@ -152,6 +153,9 @@ public final class AppLockContextImpl: AppLockContext {
+         } else {
+             self.currentStateValue = LockState()
+         }
++        if applicationBindings.isMainApp, (try? PasscodeCredentialStore.shared.hasAccountCodes()) != false {
++            self.currentStateValue.isManuallyLocked = true
++        }
+         self.autolockTimeout.set(self.currentStateValue.autolockTimeout)
+         
+         self.disposable = (combineLatest(queue: .mainQueue(),
+@@ -230,7 +234,8 @@ public final class AppLockContextImpl: AppLockContext {
+                     isCurrentlyLocked = true
+                     
+                     let biometrics: PasscodeEntryControllerBiometricsMode
+-                    if passcodeSettings.enableBiometrics {
++                    if passcodeSettings.enableBiometrics,
++                       !strongSelf.applicationBindings.isMainApp || (try? PasscodeCredentialStore.shared.hasAccountCodes()) == false {
+                         biometrics = .enabled(passcodeSettings.biometricsDomainState)
+                     } else {
+                         biometrics = .none
+@@ -257,6 +262,11 @@ public final class AppLockContextImpl: AppLockContext {
+                                 passcodeController?.ensureInputFocused()
+                             }
+                         }
++                        if strongSelf.applicationBindings.isMainApp {
++                            passcodeController.applyAccountUnlock = { [weak strongSelf] ids in
++                                strongSelf?.applyAccountUnlock?(ids) ?? (ids == nil)
++                            }
++                        }
+                         passcodeController.presentedOverCoveringView = true
+                         passcodeController.isOpaqueWhenInOverlay = true
+                         strongSelf.passcodeController = passcodeController
+diff --git a/submodules/Display/Source/JerkgramCapturePrivacy.swift b/submodules/Display/Source/JerkgramCapturePrivacy.swift
+new file mode 100644
+index 00000000..8087d016
+--- /dev/null
++++ b/submodules/Display/Source/JerkgramCapturePrivacy.swift
+@@ -0,0 +1,54 @@
++import Foundation
++import UIKit
++import SwiftSignalKit
++import UIKitRuntimeUtils
++
++public final class JerkgramCapturePrivacy {
++    public struct Preferences: Equatable {
++        public var hideOnScreen: Bool
++        public var hideInCapture: Bool
++    }
++
++    public static let shared = JerkgramCapturePrivacy()
++
++    private let defaults = UserDefaults.standard
++    private let value: ValuePromise<Preferences>
++
++    private init() {
++        self.value = ValuePromise(Preferences(
++            hideOnScreen: UserDefaults.standard.bool(forKey: "jerkgram.capturePrivacy.hideOnScreen"),
++            hideInCapture: UserDefaults.standard.bool(forKey: "jerkgram.capturePrivacy.hideInCapture")
++        ), ignoreRepeated: true)
++    }
++
++    public var changes: Signal<Preferences, NoError> {
++        return self.value.get()
++    }
++
++    public var current: Preferences {
++        return Preferences(
++            hideOnScreen: self.defaults.bool(forKey: "jerkgram.capturePrivacy.hideOnScreen"),
++            hideInCapture: self.defaults.bool(forKey: "jerkgram.capturePrivacy.hideInCapture")
++        )
++    }
++
++    public func set(_ enabled: Bool, forCapture: Bool) {
++        let key = forCapture ? "jerkgram.capturePrivacy.hideInCapture" : "jerkgram.capturePrivacy.hideOnScreen"
++        self.defaults.set(enabled, forKey: key)
++        self.value.set(self.current)
++    }
++
++    public static func clearCaptureProtection(from view: UIView) {
++        if getLayerDisableScreenshots(view.layer) {
++            setLayerDisableScreenshots(view.layer, false)
++        }
++    }
++
++    public static func apply(_ preferences: Preferences, to view: UIView) {
++        if getLayerDisableScreenshots(view.layer) != preferences.hideInCapture {
++            setLayerDisableScreenshots(view.layer, preferences.hideInCapture)
++        }
++        view.isHidden = preferences.hideOnScreen
++        view.accessibilityElementsHidden = preferences.hideOnScreen
++    }
++}
+diff --git a/submodules/PasscodeCore/Sources/Passcode.swift b/submodules/PasscodeCore/Sources/Passcode.swift
+index 0763bef7..2b43c2e5 100644
+--- a/submodules/PasscodeCore/Sources/Passcode.swift
++++ b/submodules/PasscodeCore/Sources/Passcode.swift
+@@ -249,6 +249,12 @@ public struct PasscodeProtectionSettings: Equatable, Sendable {
+     public let biometricsEnabled: Bool
+ }
+ 
++@available(macOS 10.15, *)
++public enum AppUnlockCredential {
++    case primary(PasscodeSession)
++    case accounts([Int64])
++}
++
+ @available(macOS 10.15, *)
+ public final class PasscodeCredentialStore: @unchecked Sendable {
+     public static let shared = PasscodeCredentialStore(storage: PasscodeKeychain())
+@@ -257,6 +263,12 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+         return self.changesPipe.signal()
+     }
+ 
++    struct AccountCodes: Codable {
++        let salt: Data
++        let iterations: Int
++        var entries: [Data]
++    }
++
+     struct Record: Codable {
+         var version = 1
+         var id: String
+@@ -272,10 +284,11 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+         var biometricAccount: String?
+         var pendingBiometricAccount: String?
+         var biometricCleanup: [String] = []
++        var accountCodes: AccountCodes?
+ 
+         enum CodingKeys: String, CodingKey {
+             case version, id, revision, managedPasscode, kind, salt, iterations, databaseTransactionId
+-            case wrappedKey, unprotectedKey, biometricAccount, pendingBiometricAccount, biometricCleanup
++            case wrappedKey, unprotectedKey, biometricAccount, pendingBiometricAccount, biometricCleanup, accountCodes
+             case protectionEnabled = "walletProtection"
+         }
+     }
+@@ -494,6 +507,79 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+     }
+ 
+     public func verify(_ code: String, reference: PasscodeCredentialReference? = nil, scope: PasscodeSession.Scope, lifetime: PasscodeSession.Lifetime = .standard) throws -> PasscodeSession {
++        let result = try self.verifyCredential(code, reference: reference, scope: scope, lifetime: lifetime, allowAccountCodes: false)
++        guard case let .primary(session) = result else { throw PasscodeError.authenticationRequired }
++        return session
++    }
++
++    public func verifyAppUnlock(_ code: String, reference: PasscodeCredentialReference?) throws -> AppUnlockCredential {
++        return try self.verifyCredential(code, reference: reference, scope: .appUnlock, lifetime: .standard, allowAccountCodes: true)
++    }
++
++    public func hasAccountCodes() throws -> Bool {
++        return try self.serialized { !(try self.load()?.accountCodes?.entries.isEmpty ?? true) }
++    }
++
++    public func accountCodeCount(session: PasscodeSession) throws -> Int {
++        return try self.serialized {
++            try self.requirePasscodeManagement(session)
++            return try self.validatedRecord(session).accountCodes?.entries.count ?? 0
++        }
++    }
++
++    public func addAccountCode(_ code: String, accountIds: [Int64], session: PasscodeSession) throws {
++        try self.serialized {
++            try self.requirePasscodeManagement(session)
++            var record = try self.validatedRecord(session)
++            guard let kind = record.kind, let salt = record.salt, let iterations = record.iterations,
++                  let wrapped = record.wrappedKey else { throw PasscodeError.authenticationRequired }
++            let normalized = kind.normalize(code)
++            switch kind {
++            case .digits4, .digits6:
++                let length = kind == .digits4 ? 4 : 6
++                guard normalized.utf8.count == length, normalized.utf8.allSatisfy({ (48 ... 57).contains($0) }) else {
++                    throw PasscodeError.invalidCode
++                }
++            case .alphanumeric:
++                guard normalized.count >= 6, normalized.utf8.count <= 256 else { throw PasscodeError.invalidCode }
++            }
++            guard !accountIds.isEmpty, accountIds.count <= 32, Set(accountIds).count == accountIds.count else {
++                throw PasscodeError.authenticationRequired
++            }
++
++            var codes = try record.accountCodes ?? AccountCodes(salt: PasscodeCrypto.random(16), iterations: iterations, entries: [])
++            guard codes.entries.count < 5 else { throw PasscodeError.unavailable }
++            let secret = try self.deviceSecret()
++            var primaryKey = try PasscodeCrypto.derive(code: normalized, deviceSecret: secret, salt: salt, iterations: iterations)
++            defer { primaryKey.resetBytes(in: 0 ..< primaryKey.count) }
++            guard (try? PasscodeCrypto.open(wrapped, key: primaryKey, context: "credential.v1:\(record.id):\(kind.rawValue)")) == nil else {
++                throw PasscodeError.invalidCode
++            }
++            var key = try PasscodeCrypto.derive(code: normalized, deviceSecret: secret, salt: codes.salt, iterations: codes.iterations)
++            defer { key.resetBytes(in: 0 ..< key.count) }
++            let context = "account-code.v1:\(record.id)"
++            guard !codes.entries.contains(where: { (try? PasscodeCrypto.open($0, key: key, context: context)) != nil }) else {
++                throw PasscodeError.invalidCode
++            }
++            codes.entries.append(try PasscodeCrypto.seal(JSONEncoder().encode(accountIds), key: key, context: context))
++            record.accountCodes = codes
++            _ = try self.validatedRecord(session)
++            try self.save(record)
++        }
++    }
++
++    public func removeAccountCode(at index: Int, session: PasscodeSession) throws {
++        try self.serialized {
++            try self.requirePasscodeManagement(session)
++            var record = try self.validatedRecord(session)
++            guard var codes = record.accountCodes, codes.entries.indices.contains(index) else { throw PasscodeError.staleAuthorization }
++            codes.entries.remove(at: index)
++            record.accountCodes = codes.entries.isEmpty ? nil : codes
++            try self.save(record)
++        }
++    }
++
++    private func verifyCredential(_ code: String, reference: PasscodeCredentialReference?, scope: PasscodeSession.Scope, lifetime: PasscodeSession.Lifetime, allowAccountCodes: Bool) throws -> AppUnlockCredential {
+         if case let .resource(namespace) = scope, namespace.isEmpty { throw PasscodeError.authenticationRequired }
+         if lifetime == .ownerManaged {
+             guard case .resource = scope else { throw PasscodeError.authenticationRequired }
+@@ -505,18 +591,31 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+             var attempts = try self.attempts()
+             let remaining = Int(max(0, min(60, ceil(attempts.deadline - self.clock().uptime))))
+             guard remaining == 0 else { throw PasscodeError.cooldown(remaining) }
+-            var kek = try PasscodeCrypto.derive(code: kind.normalize(code), deviceSecret: self.deviceSecret(), salt: salt, iterations: iterations)
++            let normalized = kind.normalize(code)
++            let secret = try self.deviceSecret()
++            var kek = try PasscodeCrypto.derive(code: normalized, deviceSecret: secret, salt: salt, iterations: iterations)
+             defer { kek.resetBytes(in: 0 ..< kek.count) }
+             let key: Data
+             do { key = try PasscodeCrypto.open(wrapped, key: kek, context: "credential.v1:\(record.id):\(kind.rawValue)") }
+             catch {
++                if allowAccountCodes, let codes = record.accountCodes {
++                    var alternateKey = try PasscodeCrypto.derive(code: normalized, deviceSecret: secret, salt: codes.salt, iterations: codes.iterations)
++                    defer { alternateKey.resetBytes(in: 0 ..< alternateKey.count) }
++                    for entry in codes.entries {
++                        guard let payload = try? PasscodeCrypto.open(entry, key: alternateKey, context: "account-code.v1:\(record.id)") else { continue }
++                        let ids = try JSONDecoder().decode([Int64].self, from: payload)
++                        guard !ids.isEmpty, ids.count <= 32, Set(ids).count == ids.count else { throw PasscodeError.corrupted }
++                        try self.storage.remove("attempts")
++                        return .accounts(ids)
++                    }
++                }
+                 attempts.count = min(1_000_000, attempts.count + 1)
+                 attempts.deadline = attempts.count >= 6 ? self.clock().uptime + 60 : 0
+                 try self.storage.write(JSONEncoder().encode(attempts), account: "attempts", biometric: false)
+                 throw PasscodeError.invalidCode
+             }
+             try self.storage.remove("attempts")
+-            return PasscodeSession(credentialId: record.id, revision: record.revision, key: key, scope: scope, authentication: .passcode, lifetime: lifetime)
++            return .primary(PasscodeSession(credentialId: record.id, revision: record.revision, key: key, scope: scope, authentication: .passcode, lifetime: lifetime))
+         }
+     }
+ 
+@@ -589,6 +688,7 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+         var committed = false
+         defer { if !committed { session?.invalidate() } }
+         try self.wrap(code: code, kind: kind, key: key, record: &record)
++        record.accountCodes = nil
+         if isInitialSetup {
+             record.protectionEnabled = true
+             record.unprotectedKey = nil
+@@ -637,6 +737,7 @@ public final class PasscodeCredentialStore: @unchecked Sendable {
+             record.salt = nil
+             record.iterations = nil
+             record.wrappedKey = nil
++            record.accountCodes = nil
+             record.protectionEnabled = false
+             record.managedPasscode = true
+             if let databaseTransactionId { record.databaseTransactionId = databaseTransactionId }
+diff --git a/submodules/PasscodeCore/Tests/PasscodeCoreTests/PasscodeDatabaseTransactionTests.swift b/submodules/PasscodeCore/Tests/PasscodeCoreTests/PasscodeDatabaseTransactionTests.swift
+index 5ef23ddc..c1bf0a5d 100644
+--- a/submodules/PasscodeCore/Tests/PasscodeCoreTests/PasscodeDatabaseTransactionTests.swift
++++ b/submodules/PasscodeCore/Tests/PasscodeCoreTests/PasscodeDatabaseTransactionTests.swift
+@@ -56,6 +56,32 @@ final class PasscodeDatabaseTransactionTests: XCTestCase {
+         XCTAssertNoThrow(try restarted.verify("1234", scope: .appUnlock))
+     }
+ 
++    func testAccountCodesOnlyAuthorizeTheirOwnAccountSet() throws {
++        let storage = TransactionTestStorage()
++        let credential = store(storage)
++        let setup = try credential.setPasscodeWithSettingsSession("1234", kind: .digits4, session: nil)
++        try credential.addAccountCode("2345", accountIds: [17], session: setup.session)
++        try credential.addAccountCode("3456", accountIds: [19, 17], session: setup.session)
++        XCTAssertThrowsError(try credential.addAccountCode("1234", accountIds: [19], session: setup.session))
++        XCTAssertThrowsError(try credential.addAccountCode("2345", accountIds: [19], session: setup.session))
++        let restarted = store(storage)
++        guard case let .accounts(single) = try restarted.verifyAppUnlock("2345", reference: setup.reference),
++              case let .accounts(multiple) = try restarted.verifyAppUnlock("3456", reference: setup.reference),
++              case let .primary(primary) = try restarted.verifyAppUnlock("1234", reference: setup.reference) else {
++            return XCTFail("Each code must select the matching unlock scope")
++        }
++        XCTAssertEqual(single, [17])
++        XCTAssertEqual(multiple, [19, 17])
++        primary.invalidate()
++        XCTAssertThrowsError(try restarted.verify("2345", reference: setup.reference, scope: .managePasscode))
++        XCTAssertThrowsError(try restarted.verify("3456", reference: setup.reference, scope: .resource(namespace: "wallet")))
++        try restarted.removeAccountCode(at: 0, session: setup.session)
++        XCTAssertThrowsError(try restarted.verifyAppUnlock("2345", reference: setup.reference))
++        _ = try restarted.setPasscodeWithSettingsSession("4567", kind: .digits4, session: setup.session)
++        XCTAssertFalse(try restarted.hasAccountCodes())
++        XCTAssertThrowsError(try restarted.verifyAppUnlock("3456", reference: nil))
++    }
++
+     func testChangedPasscodeAndTransactionMarkerShareOneAtomicRecordWrite() throws {
+         let storage = TransactionTestStorage()
+         let credential = store(storage)
+diff --git a/submodules/PasscodeUI/Sources/PasscodeEntryController.swift b/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
+index 52c0cda6..c350d3e3 100644
+--- a/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
++++ b/submodules/PasscodeUI/Sources/PasscodeEntryController.swift
+@@ -229,6 +229,9 @@ public final class PasscodeEntryController: ViewController {
+         }
+     }
+ 
++    /// Set only by the main application's lock screen.
++    public var applyAccountUnlock: (([Int64]?) -> Bool)?
++
+     private func verifyCode(_ code: String) {
+         guard !self.checkingCode, self.authenticationLifecycle.canAuthenticate else { return }
+         self.checkingCode = true
+@@ -239,8 +242,9 @@ public final class PasscodeEntryController: ViewController {
+         let challenge = self.challengeData
+         let scope = self.authenticationScope
+         let lifetime = self.authenticationLifetime
++        let allowsAccountCodes = self.applyAccountUnlock != nil
+         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+-            let result: Result<PasscodeSession, Error> = Result {
++            let result: Result<AppUnlockCredential, Error> = Result {
+                 switch challenge {
+                 case let .numericalPassword(value):
+                     _ = try PasscodeCredentialStore.shared.migrateLegacy(code: value, kind: value.count == 6 ? .digits6 : .digits4)
+@@ -249,17 +253,33 @@ public final class PasscodeEntryController: ViewController {
+                 case .none, .secured: break
+                 }
+                 let reference = passcodeCredentialReference(from: challenge)
+-                return try PasscodeCredentialStore.shared.verify(code, reference: reference, scope: scope, lifetime: lifetime)
++                if allowsAccountCodes {
++                    return try PasscodeCredentialStore.shared.verifyAppUnlock(code, reference: reference)
++                }
++                return .primary(try PasscodeCredentialStore.shared.verify(code, reference: reference, scope: scope, lifetime: lifetime))
+             }
+             DispatchQueue.main.async {
+                 guard let self, self.authenticationLifecycle.acceptsResult(generation: generation) else {
+-                    if case let .success(session) = result { session.invalidate() }
++                    if case let .success(.primary(session)) = result { session.invalidate() }
+                     return
+                 }
+                 self.checkingCode = false
+                 self.controllerNode.isUserInteractionEnabled = true
+                 switch result {
+-                case let .success(session):
++                case let .success(.accounts(accountIds)):
++                    if self.applyAccountUnlock?(accountIds) == true {
++                        self.appLockContext.unlock()
++                    } else {
++                        self.controllerNode.resetInput()
++                        self.controllerNode.updateCredentialError(true)
++                    }
++                case let .success(.primary(session)):
++                    if self.applyAccountUnlock?(nil) == false {
++                        session.invalidate()
++                        self.controllerNode.resetInput()
++                        self.controllerNode.updateCredentialError(true)
++                        return
++                    }
+                     if self.authenticated != nil {
+                         self.finishAuthentication(.success(session))
+                     } else {
+@@ -618,15 +638,19 @@ public func passcodeEntryController(
+             return nil
+         } else {
+             let biometrics: PasscodeEntryControllerBiometricsMode
+-            #if targetEnvironment(simulator)
+-            biometrics = .enabled(nil)
+-            #else
+-            if let passcodeSettings = passcodeSettings, passcodeSettings.enableBiometrics {
+-                biometrics = .enabled(applicationBindings.isMainApp ? passcodeSettings.biometricsDomainState : passcodeSettings.shareBiometricsDomainState)
+-            } else {
++            if (try? PasscodeCredentialStore.shared.hasAccountCodes()) != false {
+                 biometrics = .none
++            } else {
++                #if targetEnvironment(simulator)
++                biometrics = .enabled(nil)
++                #else
++                if let passcodeSettings = passcodeSettings, passcodeSettings.enableBiometrics {
++                    biometrics = .enabled(applicationBindings.isMainApp ? passcodeSettings.biometricsDomainState : passcodeSettings.shareBiometricsDomainState)
++                } else {
++                    biometrics = .none
++                }
++                #endif
+             }
+-            #endif
+             let controller = PasscodeEntryController(applicationBindings: applicationBindings, accountManager: accountManager, appLockContext: appLockContext, presentationData: presentationData, presentationDataSignal: updatedPresentationData, statusBarHost: statusBarHost, challengeData: challenge, biometrics: biometrics, arguments: PasscodeEntryControllerPresentationArguments(animated: false, fadeIn: true, cancel: {
+                 completion(false)
+             }, modalPresentation: modalPresentation))
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAccountCodesController.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAccountCodesController.swift
+new file mode 100644
+index 00000000..677e78c6
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAccountCodesController.swift
+@@ -0,0 +1,195 @@
++import Foundation
++import UIKit
++import AccountContext
++import LocalizedPeerData
++import PasscodeCore
++import SwiftSignalKit
++import TelegramCore
++
++final class JerkgramAccountCodesController: UITableViewController {
++    private let context: AccountContext
++    private let session: PasscodeSession
++    private let kind: PasscodeKind
++    private let russian: Bool
++    private var accounts: [AccountWithInfo] = []
++    private var selection = Set<AccountRecordId>()
++    private var codeCount = 0
++    private var busy = true
++    private var accountsDisposable: Disposable?
++    private var privacyDisposable: Disposable?
++
++    init(context: AccountContext, session: PasscodeSession, kind: PasscodeKind, russian: Bool) {
++        self.context = context
++        self.session = session
++        self.kind = kind
++        self.russian = russian
++        super.init(style: .insetGrouped)
++    }
++
++    required init?(coder: NSCoder) {
++        fatalError("init(coder:) has not been implemented")
++    }
++
++    deinit {
++        self.accountsDisposable?.dispose()
++        self.privacyDisposable?.dispose()
++    }
++
++    private func text(_ russian: String, _ english: String) -> String {
++        return self.russian ? russian : english
++    }
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++        self.title = self.text("Коды для аккаунтов", "Account Codes")
++        self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(self.close))
++        self.navigationItem.rightBarButtonItem = UIBarButtonItem(title: self.text("Добавить", "Add"), style: .plain, target: self, action: #selector(self.add))
++        self.tableView.register(UITableViewCell.self, forCellReuseIdentifier: "entry")
++        self.accountsDisposable = (self.context.sharedContext.activeAccountsWithInfo |> deliverOnMainQueue).start(next: { [weak self] value in
++            guard let self else { return }
++            self.accounts = value.accounts
++            self.selection.formIntersection(value.accounts.map { $0.account.id })
++            self.refresh()
++        })
++        self.privacyDisposable = (combineLatest(
++            self.context.sharedContext.applicationBindings.applicationInForeground,
++            self.context.sharedContext.appLockContext.isPasscodeLocked
++        ) |> deliverOnMainQueue).start(next: { [weak self] foreground, locked in
++            if !foreground || locked { self?.close() }
++        })
++        self.run {}
++    }
++
++    @objc private func close() {
++        self.navigationController?.dismiss(animated: false)
++    }
++
++    private func refresh() {
++        self.navigationItem.rightBarButtonItem?.isEnabled = !self.busy && !self.selection.isEmpty && self.codeCount < 5
++        self.tableView.reloadData()
++    }
++
++    private func run(_ operation: @escaping () throws -> Void) {
++        self.busy = true
++        self.refresh()
++        let session = self.session
++        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
++            let result = Result {
++                try operation()
++                return try PasscodeCredentialStore.shared.accountCodeCount(session: session)
++            }
++            DispatchQueue.main.async {
++                guard let self else { return }
++                self.busy = false
++                switch result {
++                case let .success(count):
++                    self.codeCount = count
++                case let .failure(error):
++                    if (error as? PasscodeError) == .invalidCode {
++                        self.showError(self.text("Код уже используется или не соответствует формату основного кода.", "That code is already in use or does not match the main code format."))
++                    } else {
++                        self.showError(self.text("Не удалось изменить коды. Открой настройки кодов заново.", "Could not update codes. Reopen Account Codes to try again."))
++                    }
++                }
++                self.refresh()
++            }
++        }
++    }
++
++    private func showError(_ message: String) {
++        guard self.viewIfLoaded?.window != nil else { return }
++        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
++        alert.addAction(UIAlertAction(title: "OK", style: .default))
++        self.present(alert, animated: true)
++    }
++
++    @objc private func add() {
++        guard !self.busy, !self.selection.isEmpty, self.codeCount < 5 else { return }
++        let hint: String
++        switch self.kind {
++        case .digits4: hint = self.text("Введи новый код из 4 цифр.", "Enter a new 4-digit code.")
++        case .digits6: hint = self.text("Введи новый код из 6 цифр.", "Enter a new 6-digit code.")
++        case .alphanumeric: hint = self.text("Не менее 6 символов.", "Use at least 6 characters.")
++        }
++        let alert = UIAlertController(title: self.text("Новый код", "New Code"), message: hint, preferredStyle: .alert)
++        for placeholder in [self.text("Код", "Code"), self.text("Повтори код", "Repeat Code")] {
++            alert.addTextField { field in
++                field.placeholder = placeholder
++                field.isSecureTextEntry = true
++                field.keyboardType = self.kind == .alphanumeric ? .default : .numberPad
++                field.autocorrectionType = .no
++                field.autocapitalizationType = .none
++            }
++        }
++        alert.addAction(UIAlertAction(title: self.text("Отмена", "Cancel"), style: .cancel))
++        alert.addAction(UIAlertAction(title: self.text("Сохранить", "Save"), style: .default) { [weak self, weak alert] _ in
++            guard let self, let fields = alert?.textFields, fields.count == 2, let code = fields[0].text else { return }
++            guard code == fields[1].text, !code.isEmpty else {
++                DispatchQueue.main.async {
++                    self.showError(self.text("Коды должны совпадать.", "The codes must match."))
++                }
++                return
++            }
++            let ids = self.accounts.filter { self.selection.contains($0.account.id) }.map { $0.account.id.int64 }
++            let session = self.session
++            self.run {
++                try PasscodeCredentialStore.shared.addAccountCode(code, accountIds: ids, session: session)
++            }
++        })
++        self.present(alert, animated: true)
++    }
++
++    override func numberOfSections(in tableView: UITableView) -> Int { return 2 }
++
++    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
++        return section == 0 ? self.accounts.count : self.codeCount
++    }
++
++    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
++        return section == 0 ? self.text("Аккаунты для нового кода", "Accounts for the New Code") : self.text("Добавленные коды", "Additional Codes")
++    }
++
++    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
++        guard section == 0 else { return nil }
++        return self.text(
++            "Основной код открывает все аккаунты. В приложении используется ввод кода вместо Face ID, пока есть дополнительные коды. Смена основного кода сбрасывает дополнительные.",
++            "The main code opens all accounts. App unlock requires a code while additional codes exist. Changing the main code clears additional codes."
++        )
++    }
++
++    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
++        let cell = tableView.dequeueReusableCell(withIdentifier: "entry", for: indexPath)
++        var content = cell.defaultContentConfiguration()
++        if indexPath.section == 0 {
++            let account = self.accounts[indexPath.row]
++            content.text = account.peer.compactDisplayTitle
++            cell.accessoryType = self.selection.contains(account.account.id) ? .checkmark : .none
++        } else {
++            content.text = self.text("Код \(indexPath.row + 1)", "Code \(indexPath.row + 1)")
++            cell.accessoryType = .none
++        }
++        cell.contentConfiguration = content
++        return cell
++    }
++
++    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
++        tableView.deselectRow(at: indexPath, animated: true)
++        guard !self.busy else { return }
++        if indexPath.section == 0 {
++            let id = self.accounts[indexPath.row].account.id
++            if self.selection.remove(id) == nil { self.selection.insert(id) }
++            self.refresh()
++            return
++        }
++        let alert = UIAlertController(title: self.text("Удалить код?", "Remove Code?"), message: nil, preferredStyle: .alert)
++        alert.addAction(UIAlertAction(title: self.text("Отмена", "Cancel"), style: .cancel))
++        alert.addAction(UIAlertAction(title: self.text("Удалить", "Remove"), style: .destructive) { [weak self] _ in
++            guard let self else { return }
++            let session = self.session
++            self.run {
++                try PasscodeCredentialStore.shared.removeAccountCode(at: indexPath.row, session: session)
++            }
++        })
++        self.present(alert, animated: true)
++    }
++}
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
+index 7cd2b5f9..b9dd707e 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
+@@ -466,8 +466,8 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+     let seconds = JerkgramMessageSecondsPreference.forContext(context)
+     let memory = JerkgramMemoryPreference.forContext(context)
+     let phone = JerkgramOwnPhonePreference.preference(context)
+-    let rows = combineLatest(glass.editingValues, seconds.changes, memory.changes, phone?.changes ?? .single(false))
+-    |> map { selection, secondsEnabled, memoryEnabled, hidden -> RowBuilder in
++    let rows = combineLatest(glass.editingValues, seconds.changes, memory.changes, phone?.changes ?? .single(false), JerkgramCapturePrivacy.shared.changes)
++    |> map { selection, secondsEnabled, memoryEnabled, hidden, capturePrivacy -> RowBuilder in
+         return { data in
+             let strings = data.strings.jerkgram
+             let ru = strings.languageCode.hasPrefix("ru")
+@@ -488,7 +488,11 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+                 Row(13, 2, strings.messageSeconds, .toggle(.seconds, secondsEnabled)),
+                 Row(14, 2, strings.hideMyPhone, .toggle(.phone, hidden)),
+                 Row(15, 2, strings.showRamUnderClock, .toggle(.memory, memoryEnabled)),
+-                Row(16, 2, strings.hidePhoneHint, .hint)
++                Row(16, 2, strings.hidePhoneHint, .hint),
++                Row(17, 3, ru ? "Приватность шапки чата" : "Chat Header Privacy", .header),
++                Row(18, 3, ru ? "Показываю телефон" : "Showing My Phone", .toggle(.hideHeaderOnScreen, capturePrivacy.hideOnScreen)),
++                Row(19, 3, ru ? "Приватный захват" : "Private Capture", .toggle(.hideHeaderInCapture, capturePrivacy.hideInCapture)),
++                Row(20, 3, ru ? "Скрывает имя и аватарку в шапке. Защиту снимков и записи проверяйте на своей версии iOS." : "Hides the name and avatar in the chat header. Verify screenshots and recordings on your iOS version.", .hint)
+             ]
+         }
+     }
+@@ -507,6 +511,8 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+         case .seconds: seconds.setEnabled(value)
+         case .phone: phone?.setHidden(value)
+         case .memory: memory.setEnabled(value)
++        case .hideHeaderOnScreen: JerkgramCapturePrivacy.shared.set(value, forCapture: false)
++        case .hideHeaderInCapture: JerkgramCapturePrivacy.shared.set(value, forCapture: true)
+         case .player, .automaticCovers, .blockedMessages, .blockedReactions, .retainChats, .secretChats, .chatCapture, .option, .ghost, .activity: break
+         }
+     }, confirmed: { key in
+@@ -516,6 +522,8 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+         case .seconds: return seconds.current
+         case .phone: return phone?.hidden
+         case .memory: return memory.current
++        case .hideHeaderOnScreen: return JerkgramCapturePrivacy.shared.current.hideOnScreen
++        case .hideHeaderInCapture: return JerkgramCapturePrivacy.shared.current.hideInCapture
+         case .player, .automaticCovers, .blockedMessages, .blockedReactions, .retainChats, .secretChats, .chatCapture, .option, .ghost, .activity: return nil
+         }
+     }, refresh: {
+@@ -530,6 +538,7 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+ private enum SwitchKey: Equatable {
+     case player, automaticCovers
+     case glass, seconds, phone, memory, blockedMessages, blockedReactions
++    case hideHeaderOnScreen, hideHeaderInCapture
+     case child(ProfileBackgroundOption)
+     case option(JerkgramOption)
+     case ghost, retainChats, secretChats, chatCapture
+diff --git a/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift b/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift
+index f81152e8..828b5773 100644
+--- a/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift	
++++ b/submodules/SettingsUI/Sources/Privacy and Security/PasscodeOptionsController.swift	
+@@ -24,13 +24,15 @@ private final class PasscodeOptionsControllerArguments {
+     let changePasscodeTimeout: () -> Void
+     let changeTouchId: (Bool) -> Void
+     let changeWalletProtection: (Bool, Bool) -> Void
++    let manageAccountCodes: () -> Void
+     
+-    init(turnPasscodeOff: @escaping () -> Void, changePasscode: @escaping () -> Void, changePasscodeTimeout: @escaping () -> Void, changeTouchId: @escaping (Bool) -> Void, changeWalletProtection: @escaping (Bool, Bool) -> Void) {
++    init(turnPasscodeOff: @escaping () -> Void, changePasscode: @escaping () -> Void, changePasscodeTimeout: @escaping () -> Void, changeTouchId: @escaping (Bool) -> Void, changeWalletProtection: @escaping (Bool, Bool) -> Void, manageAccountCodes: @escaping () -> Void) {
+         self.turnPasscodeOff = turnPasscodeOff
+         self.changePasscode = changePasscode
+         self.changePasscodeTimeout = changePasscodeTimeout
+         self.changeTouchId = changeTouchId
+         self.changeWalletProtection = changeWalletProtection
++        self.manageAccountCodes = manageAccountCodes
+     }
+ }
+ 
+@@ -67,12 +69,13 @@ private enum PasscodeOptionsEntry: ItemListNodeEntry {
+     case walletInfo(PresentationTheme, String)
+     case autoLock(PresentationTheme, String, String)
+     case touchId(PresentationTheme, String, Bool)
++    case accountCodes(PresentationTheme, String)
+     
+     var section: ItemListSectionId {
+         switch self {
+             case .togglePasscode, .changePasscode, .settingInfo:
+                 return PasscodeOptionsSection.setting.rawValue
+-            case .telegramHeader, .autoLock, .touchId:
++            case .telegramHeader, .autoLock, .touchId, .accountCodes:
+                 return PasscodeOptionsSection.options.rawValue
+             case .walletHeader, .walletPasscode, .walletBiometrics, .walletInfo:
+                 return PasscodeOptionsSection.wallet.rawValue
+@@ -90,15 +93,19 @@ private enum PasscodeOptionsEntry: ItemListNodeEntry {
+             case .telegramHeader: return 3
+             case .autoLock: return 4
+             case .touchId: return 5
+-            case .walletHeader: return 6
+-            case .walletPasscode: return 7
+-            case .walletBiometrics: return 8
+-            case .walletInfo: return 9
++            case .accountCodes: return 6
++            case .walletHeader: return 7
++            case .walletPasscode: return 8
++            case .walletBiometrics: return 9
++            case .walletInfo: return 10
+         }
+     }
+     
+     static func ==(lhs: PasscodeOptionsEntry, rhs: PasscodeOptionsEntry) -> Bool {
+         switch lhs {
++            case let .accountCodes(theme, text):
++                if case let .accountCodes(otherTheme, otherText) = rhs { return theme === otherTheme && text == otherText }
++                return false
+             case let .telegramHeader(theme, text):
+                 if case let .telegramHeader(otherTheme, otherText) = rhs { return theme === otherTheme && text == otherText }
+                 return false
+@@ -178,6 +185,8 @@ private enum PasscodeOptionsEntry: ItemListNodeEntry {
+                 }, tag: PasscodeOptionsEntryTag.changePasscode)
+             case let .settingInfo(_, text):
+                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++            case let .accountCodes(_, title):
++                return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, label: "", sectionId: self.section, style: .blocks, action: arguments.manageAccountCodes)
+             case let .autoLock(_, title, value):
+                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, label: value, sectionId: self.section, style: .blocks, action: {
+                     arguments.changePasscodeTimeout()
+@@ -288,6 +297,11 @@ private func passcodeOptionsControllerEntries(context: AccountContext, presentat
+                         entries.append(.touchId(presentationData.theme, presentationData.strings.PasscodeSettings_UnlockWithFaceId, passcodeOptionsData.presentationSettings.enableBiometrics))
+                 }
+             }
++            if context.sharedContext.applicationBindings.isMainApp,
++               (context.sharedContext as? JerkgramAccountCodeContext)?.isRestrictedAccountSession == false {
++                let russian = presentationData.strings.baseLanguageCode.hasPrefix("ru")
++                entries.append(.accountCodes(presentationData.theme, russian ? "Коды для аккаунтов" : "Account Codes"))
++            }
+             if WalletConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 }).isAvailable {
+                 entries.append(.walletHeader(presentationData.theme, presentationData.strings.PasscodeSettings_LockWallet.uppercased()))
+                 let protectionEnabled = state.protection?.enabled == true
+@@ -513,6 +527,26 @@ public func passcodeOptionsController(context: AccountContext, focusOnItemTag: P
+         }
+     }
+ 
++    var presentAccountCodes: ((UINavigationController) -> Void)?
++    let manageAccountCodes: () -> Void = {
++        guard (context.sharedContext as? JerkgramAccountCodeContext)?.isRestrictedAccountSession == false,
++              let kind = currentState.protection?.passcode?.kind,
++              let operation = sessionState.beginOperation() else { return }
++        withSettingsSession(operation: operation, proceed: { session, authenticationController in
++            if let authenticationController,
++               let navigation = authenticationController.navigationController as? NavigationController {
++                let _ = navigation.popViewController(animated: false)
++            }
++            sessionState.finish(operation: operation)
++            let russian = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode.hasPrefix("ru")
++            let editor = JerkgramAccountCodesController(context: context, session: session, kind: kind, russian: russian)
++            presentAccountCodes?(UINavigationController(rootViewController: editor))
++        }, failed: { error in
++            sessionState.finish(operation: operation)
++            if error != nil { presentProtectionError() }
++        })
++    }
++
+     let arguments = PasscodeOptionsControllerArguments(turnPasscodeOff: {
+         guard !sessionState.isUpdating else {
+             return
+@@ -702,6 +736,9 @@ public func passcodeOptionsController(context: AccountContext, focusOnItemTag: P
+     
+     let controller = PasscodeOptionsListController(context: context, state: signal)
+     controller.sessionState = sessionState
++    presentAccountCodes = { [weak controller] navigation in
++        controller?.present(navigation, animated: true)
++    }
+     isControllerAvailable = { [weak controller] in
+         guard let controller, let navigation = controller.navigationController as? NavigationController else { return false }
+         return navigation.viewControllers.contains(where: { $0 === controller })
+diff --git a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+index 533d4925..8d83ed7f 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatAvatarNavigationNode/Sources/ChatAvatarNavigationNode.swift
+@@ -87,6 +87,10 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
+         self.cachedDataDisposable.dispose()
+     }
+     
++    public func updateCapturePrivacy(_ preferences: JerkgramCapturePrivacy.Preferences) {
++        JerkgramCapturePrivacy.apply(preferences, to: self.containerNode.view)
++    }
++
+     override public func didLoad() {
+         super.didLoad()
+         self.view.isOpaque = false
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+index fac093bf..600eadaa 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleComponent.swift
+@@ -285,6 +285,15 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
+         }
+     }
+     
++    private var capturePrivacy: JerkgramCapturePrivacy.Preferences?
++
++    public func updateCapturePrivacy(_ preferences: JerkgramCapturePrivacy.Preferences) {
++        self.capturePrivacy = preferences
++        if let titleView = self.title.view as? ChatTitleComponent.View {
++            titleView.applyCapturePrivacy(self.isSelectionTitle ? nil : preferences)
++        }
++    }
++
+     private func update(transition: ComponentTransition) {
+         if !self.ignoreParentTransitionRequests {
+             self.requestUpdate?(transition.containedViewLayoutTransition)
+@@ -349,6 +358,7 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
+                     self.accessibilityValue = subtitle
+                 }
+                 (titleView as? ChatTitleComponent.View)?.isGlassPillDetached = self.isGlassPillDetached
++                (titleView as? ChatTitleComponent.View)?.applyCapturePrivacy(self.isSelectionTitle ? nil : self.capturePrivacy)
+                 transition.setFrame(view: titleView, frame: CGRect(origin: CGPoint(), size: titleSize))
+             }
+             return titleSize
+@@ -480,6 +490,20 @@ public final class ChatTitleComponent: Component {
+         
+         private var backgroundView: GlassBackgroundView?
+         private let contentContainer: UIView
++
++        fileprivate func applyCapturePrivacy(_ preferences: JerkgramCapturePrivacy.Preferences?) {
++            // A standalone title never opts into chat capture privacy.
++            if let preferences {
++                JerkgramCapturePrivacy.apply(preferences, to: self.contentContainer)
++            } else if self.appliedCapturePrivacy {
++                self.contentContainer.isHidden = false
++                self.contentContainer.accessibilityElementsHidden = false
++                JerkgramCapturePrivacy.clearCaptureProtection(from: self.contentContainer)
++            }
++            self.appliedCapturePrivacy = preferences != nil
++        }
++
++        private var appliedCapturePrivacy = false
+         fileprivate lazy var titleGesture = TapLongTapOrDoubleTapGestureRecognizer(target: self, action: #selector(self.onTapGesture(_:)))
+         /// While a navigation transition draws the pill, the pill is hidden and what it shows is lent to the transition
+         /// (`lendGlassPillContent`); it is taken back when the pill is attached again.
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 0f1b3a89..ebbe2fb6 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -1243,6 +1243,17 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+                     }
+                 }
+             }, appDelegate: self, testingEnvironment: isUITest)
++            appLockContext.applyAccountUnlock = { [weak self, weak sharedContext] ids in
++                guard let self, let sharedContext else { return false }
++                if ids != nil || sharedContext.isRestrictedAccountSession {
++                    self.openChatWhenReadyDisposable.set(nil)
++                    self.openChatWhenReadyChatReadHold?.dispose()
++                    self.openChatWhenReadyChatReadHold = nil
++                    self.openUrlWhenReadyDisposable.set(nil)
++                    self.openUrlInProgress = nil
++                }
++                return sharedContext.applyAccountUnlock(ids)
++            }
+             navigationBarOverflowMenuPresenter = { [weak sharedContext] sourceView, items in
+                 guard let sharedContext, let mainWindow = sharedContext.mainWindow else {
+                     return
+@@ -3210,6 +3221,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         |> take(1)
+         |> mapToSignal { sharedApplicationContext -> Signal<AuthorizedApplicationContext, NoError> in
+             if let accountId = accountId {
++                guard sharedApplicationContext.sharedContext.canAccessAccount(accountId) else { return .complete() }
+                 sharedApplicationContext.sharedContext.switchToAccount(id: accountId)
+                 return self.authorizedContext()
+                 |> filter { context in
+@@ -3249,6 +3261,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         |> deliverOnMainQueue
+         |> mapToSignal { sharedApplicationContext -> Signal<AuthorizedApplicationContext, NoError> in
+             if let accountId = accountId {
++                guard sharedApplicationContext.sharedContext.canAccessAccount(accountId) else { return .complete() }
+                 sharedApplicationContext.sharedContext.switchToAccount(id: accountId)
+                 return self.authorizedContext()
+                 |> filter { context in
+@@ -3322,6 +3335,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         |> deliverOnMainQueue
+         |> mapToSignal { sharedApplicationContext -> Signal<AuthorizedApplicationContext, NoError> in
+             if let accountId = accountId {
++                guard sharedApplicationContext.sharedContext.canAccessAccount(accountId) else { return .complete() }
+                 sharedApplicationContext.sharedContext.switchToAccount(id: accountId)
+                 return self.authorizedContext()
+                 |> filter { context in
+diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
+index baba6205..ebe3bf07 100644
+--- a/submodules/TelegramUI/Sources/ApplicationContext.swift
++++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
+@@ -180,7 +180,9 @@ final class AuthorizedApplicationContext {
+         self.notificationController = NotificationContainerController(context: context)
+         
+         self.rootController = TelegramRootController(context: context)
+-        self.rootController.minimizedContainer = self.sharedApplicationContext.minimizedContainer[context.account.id]
++        if !context.sharedContextImpl.isRestrictedAccountSession {
++            self.rootController.minimizedContainer = self.sharedApplicationContext.minimizedContainer[context.account.id]
++        }
+         self.rootController.minimizedContainerUpdated = { [weak self] minimizedContainer in
+             guard let self else {
+                 return
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 6d0b3662..c0d0f1a5 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -312,6 +312,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     let chatWallpaperPromise = Promise<TelegramWallpaper?>()
+     
+     var chatTitleView: ChatNavigationBarTitleView?
++    private let capturePrivacyDisposable = MetaDisposable()
+     /// Set by a tap on the header's title pill or avatar, just before the `.openChatInfo` it sends, which takes it at once.
+     var openChatInfoFromHeader = false
+     /// The profile `.openChatInfo` pushed for a header tap: only its push expands (the push waits for the profile to be
+@@ -6488,6 +6489,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+         self.moreBarButton.addTarget(self, action: #selector(self.moreButtonPressed), forControlEvents: .touchUpInside)
+         
+         self.navigationItem.titleView = self.chatTitleView
++        if self.chatLocation.peerId != nil {
++            self.capturePrivacyDisposable.set((JerkgramCapturePrivacy.shared.changes
++            |> deliverOnMainQueue).start(next: { [weak self] preferences in
++                self?.chatTitleView?.updateCapturePrivacy(preferences)
++                self?.avatarNode?.updateCapturePrivacy(preferences)
++            }))
++        }
+         self.chatTitleView?.tapAction = { [weak self] in
+             self?.openChatInfoFromHeader = true
+             self?.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
+@@ -7033,6 +7041,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     }
+ 
+     deinit {
++        self.capturePrivacyDisposable.dispose()
+         self.isOnScreenPromise.set(false)
+         if let jerkgramPremiumObserver { NotificationCenter.default.removeObserver(jerkgramPremiumObserver) }
+         let _ = ChatControllerCount.modify { value in
+@@ -8721,6 +8730,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+             }
+         }
+         // Saved Messages, reply threads and monoforums keep the slide.
++        let privacy = JerkgramCapturePrivacy.shared.current
++        guard !privacy.hideOnScreen, !privacy.hideInCapture else { return nil }
+         guard let titleView = self.chatTitleView, titleView.glassPillFrame != nil, case let .peer(peerId) = self.chatLocation, peerId != self.context.account.peerId, !self.presentationInterfaceState.isNotAccessible else {
+             return nil
+         }
+diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
+index e428fd3a..8e60699d 100644
+--- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
++++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
+@@ -24,6 +24,7 @@ import ChatListV2Screen
+ import PeerInfoUI
+ import SettingsUI
+ import PasscodeUI
++import PasscodeCore
+ import UrlHandling
+ import LegacyMediaPickerUI
+ import LegacyComponents
+@@ -182,7 +183,7 @@ private enum AddedAccountsResult {
+ 
+ private var testHasInstance = false
+ 
+-public final class SharedAccountContextImpl: SharedAccountContext {
++public final class SharedAccountContextImpl: SharedAccountContext, JerkgramAccountCodeContext {
+     public let mainWindow: Window1?
+     public let applicationBindings: TelegramApplicationBindings
+     public let sharedContainerPath: String
+@@ -212,6 +213,53 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+         return self.authorizationPushConfigurationValue.get()
+     }
+     
++    private var restrictedAccountIds: Set<AccountRecordId>?
++    private var restrictedPrimaryId: AccountRecordId?
++
++    public var isRestrictedAccountSession: Bool {
++        return self.restrictedAccountIds != nil
++    }
++
++    func canAccessAccount(_ id: AccountRecordId) -> Bool {
++        return self.restrictedAccountIds?.contains(id) != false
++    }
++
++    private func publishVisibleAccounts() {
++        guard let value = self.activeAccountsValue else { return }
++        guard let ids = self.restrictedAccountIds else {
++            self.activeAccountsPromise.set(.single(value))
++            return
++        }
++        let visible = value.accounts.filter { ids.contains($0.0) }
++        let primary = visible.first(where: { $0.0 == self.restrictedPrimaryId })?.1 ?? visible.first?.1
++        let lostLastVisibleAccount = primary == nil && self.restrictedPrimaryId != nil
++        self.restrictedPrimaryId = primary?.account.id
++        self.activeAccountsPromise.set(.single((primary, visible, nil)))
++        if lostLastVisibleAccount { self.appLockContext.lock() }
++    }
++
++    func applyAccountUnlock(_ accountIds: [Int64]?) -> Bool {
++        assert(Queue.mainQueue().isCurrent())
++        let ids = accountIds.map { Set($0.map { AccountRecordId(rawValue: $0) }) }
++        if let ids {
++            guard self.didPublishActiveAccounts,
++                  self.activeAccountsValue?.accounts.contains(where: { ids.contains($0.0) }) == true else { return false }
++        }
++        if ids != nil || self.restrictedAccountIds != nil {
++            self.switchingData = (nil, nil, nil, nil)
++            self.restrictedAccountIds = ids
++            self.restrictedPrimaryId = nil
++            // Clear navigation before exposing a different list, even when both codes select the same account.
++            self.mainWindow?.viewController = nil
++            self.mainWindow?.topLevelOverlayControllers = []
++            self.notificationController = nil
++            if ids != nil { self.updateCurrentCall(call: nil) }
++            self.activeAccountsPromise.set(.single((nil, [], nil)))
++            self.publishVisibleAccounts()
++        }
++        return true
++    }
++
+     private var activeAccountsValue: (primary: AccountContext?, accounts: [(AccountRecordId, AccountContext, Int32)], currentAuth: UnauthorizedAccount?)?
+     private let activeAccountsPromise = Promise<(primary: AccountContext?, accounts: [(AccountRecordId, AccountContext, Int32)], currentAuth: UnauthorizedAccount?)>()
+     public var activeAccountContexts: Signal<(primary: AccountContext?, accounts: [(AccountRecordId, AccountContext, Int32)], currentAuth: UnauthorizedAccount?), NoError> {
+@@ -384,6 +432,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+         self.appDelegate = appDelegate
+         self.mainWindow = mainWindow
+         self.applicationBindings = applicationBindings
++        if applicationBindings.isMainApp, (try? PasscodeCredentialStore.shared.hasAccountCodes()) == true {
++            self.restrictedAccountIds = []
++        }
+         self.sharedContainerPath = sharedContainerPath
+         self.basePath = basePath
+         self.networkArguments = networkArguments
+@@ -953,7 +1004,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                     self.activeAccountsValue!.currentAuth = authAccount
+                 }
+                 if case .primary = stage {
+-                    if let primary = self.activeAccountsValue!.primary {
++                    if self.restrictedAccountIds == nil, let primary = self.activeAccountsValue!.primary {
+                         launchSyncMark(accountId: primary.account.id, .primaryReady)
+                         self.launchPrimaryAccountContextPromise.set(.single(primary))
+                     }
+@@ -968,7 +1019,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                     self.didPublishActiveAccounts = true
+                     self.launchPrimaryAccountContextPromise.set(.never())
+                     self.activeAccountsValue!.accounts.sort(by: { $0.2 < $1.2 })
+-                    self.activeAccountsPromise.set(.single(self.activeAccountsValue!))
++                    self.publishVisibleAccounts()
+                     
+                     self.performAccountSettingsImportIfNecessary()
+                 }
+@@ -1238,10 +1289,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+         self.updateNotificationTokensRegistration()
+         
+         if applicationBindings.isMainApp {
+-            self.widgetDataContext = WidgetDataContext(basePath: self.basePath, inForeground: self.applicationBindings.applicationInForeground, activeAccounts: self.activeAccountContexts
+-            |> map { _, accounts, _ in
+-                return accounts.map { $0.1.account }
+-            }, presentationData: self.presentationData, appLockContext: self.appLockContext as! AppLockContextImpl)
++            let accountCodesEnabled = (Signal<Void, NoError>.single(()) |> then(PasscodeCredentialStore.shared.changes))
++            |> map { _ in (try? PasscodeCredentialStore.shared.hasAccountCodes()) != false }
++            |> distinctUntilChanged
++            let accountsForSystem = combineLatest(accountCodesEnabled, self.activeAccountContexts)
++            |> map { codesEnabled, value -> [Account] in
++                return codesEnabled ? [] : value.accounts.map { $0.1.account }
++            }
++            self.widgetDataContext = WidgetDataContext(basePath: self.basePath, inForeground: self.applicationBindings.applicationInForeground, activeAccounts: accountsForSystem, presentationData: self.presentationData, appLockContext: self.appLockContext as! AppLockContextImpl)
+             
+             let enableSpotlight = accountManager.sharedData(keys: Set([ApplicationSpecificSharedDataKeys.intentsSettings]))
+             |> map { sharedData -> Bool in
+@@ -1249,12 +1304,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                 return intentsSettings.contacts
+             }
+             |> distinctUntilChanged
+-            self.spotlightDataContext = SpotlightDataContext(appBasePath: applicationBindings.containerPath, accountManager: accountManager, accounts: combineLatest(enableSpotlight, self.activeAccountContexts
+-            |> map { _, accounts, _ in
+-                return accounts.map { _, account, _ in
+-                    return account.account
+-                }
+-            }) |> map { enableSpotlight, accounts in
++            self.spotlightDataContext = SpotlightDataContext(appBasePath: applicationBindings.containerPath, accountManager: accountManager, accounts: combineLatest(enableSpotlight, accountsForSystem) |> map { enableSpotlight, accounts in
+                 if enableSpotlight {
+                     return accounts
+                 } else {
+@@ -1356,6 +1406,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+     }
+     
+     private func updateCurrentCall(call: PresentationCurrentCall?) {
++        if let call {
++            let accountId: AccountRecordId
++            switch call {
++            case let .call(value): accountId = value.context.account.id
++            case let .group(value): accountId = value.accountContext.account.id
++            }
++            guard self.canAccessAccount(accountId) else { return }
++        }
+         if self.currentCall == call {
+             return
+         }
+@@ -2072,12 +2130,20 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+     }
+     
+     public func beginNewAuth(testingEnvironment: Bool) {
++        guard !self.isRestrictedAccountSession else { return }
+         let _ = self.accountManager.transaction({ transaction -> Void in
+             let _ = transaction.createAuth([.environment(AccountEnvironmentAttribute(environment: testingEnvironment ? .test : .production))])
+         }).start()
+     }
+     
+     public func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController? = nil, withChatListController chatListController: ViewController? = nil) {
++        if let ids = self.restrictedAccountIds {
++            guard ids.contains(id), self.activeAccountsValue?.accounts.contains(where: { $0.0 == id }) == true,
++                  self.restrictedPrimaryId != id else { return }
++            self.restrictedPrimaryId = id
++            self.publishVisibleAccounts()
++            return
++        }
+         if self.activeAccountsValue?.primary?.account.id == id {
+             return
+         }
+@@ -2126,6 +2192,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+     }
+     
+     public func navigateToChat(accountId: AccountRecordId, peerId: EnginePeer.Id, messageId: EngineMessage.Id?) {
++        guard self.canAccessAccount(accountId) else { return }
+         self.navigateToChatImpl(accountId, peerId, messageId, true)
+     }
+     
+-- 
+2.56.1
+
