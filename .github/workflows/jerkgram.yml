@@ -39,14 +39,24 @@ jobs:
         run: git submodule update --init --recursive --depth 1 --jobs 6
       - name: Build ARM64 iPhone IPA
         working-directory: Jerkgram
+        env:
+          TG_APP_ID: ${{ secrets.TG_APP_ID }}
+          TG_APP_HASH: ${{ secrets.TG_APP_HASH }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
+          api_id = os.environ.get('TG_APP_ID', '')
+          api_hash = os.environ.get('TG_APP_HASH', '')
+          if api_id or api_hash:
+              if not re.fullmatch(r'[0-9]{1,10}', api_id) or not 1 <= int(api_id) <= 2147483647:
+                  raise SystemExit('Set TG_APP_ID to a valid Telegram application ID.')
+              if not re.fullmatch(r'[a-fA-F0-9]{32}', api_hash):
+                  raise SystemExit('Set TG_APP_HASH to a valid Telegram application hash.')
           configuration = dict(
               bundle_id='app.kaminoka.jerkgram.privacy',
-              api_id='999999999',
-              api_hash='0' * 32,
+              api_id=api_id or '999999999',
+              api_hash=api_hash or '0' * 32,
               team_id='0000000000',
               is_internal_build='false',
               is_appstore_build='false',
@@ -76,12 +86,20 @@ jobs:
             --xcodeManagedCodesigning \
             --configuration=debug_arm64 \
             --buildNumber=244
-          mkdir -p "$RUNNER_TEMP/jerkgram-ipa"
-          cp bazel-bin/Telegram/Telegram.ipa "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
-          unzip -tq "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
-          shasum -a 256 "$RUNNER_TEMP/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa"
+          output="$RUNNER_TEMP/jerkgram-ipa"
+          mkdir -p "$output"
+          unzip -tq bazel-bin/Telegram/Telegram.ipa
+          shasum -a 256 bazel-bin/Telegram/Telegram.ipa
+          if [[ -n "$TG_APP_ID" && -n "$TG_APP_HASH" ]]; then
+            "$(brew --prefix openssl@3)/bin/openssl" cms \
+              -encrypt -binary -aes-256-gcm -outform DER \
+              -in bazel-bin/Telegram/Telegram.ipa \
+              -out "$output/Jerkgram-Privacy.ipa.cms" ../ipa-recipient.pem
+          else
+            cp bazel-bin/Telegram/Telegram.ipa "$output/Jerkgram-Privacy-compile-test.ipa"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Jerkgram-Privacy-compile-test
-          path: ${{ runner.temp }}/jerkgram-ipa/Jerkgram-Privacy-compile-test.ipa
+          name: Jerkgram-Privacy-package
+          path: ${{ runner.temp }}/jerkgram-ipa/*
           if-no-files-found: error
