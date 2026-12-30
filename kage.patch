@@ -1,0 +1,824 @@
+diff --git a/Telegram/BUILD b/Telegram/BUILD
+index 7d13c484..62f15f7e 100644
+--- a/Telegram/BUILD
++++ b/Telegram/BUILD
+@@ -662,7 +662,7 @@ plist_fragment(
+     template =
+     """
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     """
+ )
+ 
+@@ -1129,7 +1129,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.Share</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1235,7 +1235,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.NotificationContent</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1345,7 +1345,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.Widget</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1499,7 +1499,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.SiriIntents</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1665,7 +1665,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.BroadcastUpload</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1760,7 +1760,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.NotificationService</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1829,11 +1829,11 @@ plist_fragment(
+     <key>CFBundleDevelopmentRegion</key>
+     <string>en</string>
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Kage</string>
+     <key>CFBundlePackageType</key>
+     <string>APPL</string>
+     <key>JerkgramReleaseMetadataVersion</key>
+diff --git a/Telegram/WidgetKitWidget/TodayViewController.swift b/Telegram/WidgetKitWidget/TodayViewController.swift
+index d8932f3a..247affad 100644
+--- a/Telegram/WidgetKitWidget/TodayViewController.swift
++++ b/Telegram/WidgetKitWidget/TodayViewController.swift
+@@ -310,7 +310,7 @@ private struct StorageUnavailableView: View {
+         VStack(spacing: 8.0) {
+             Image(systemName: "exclamationmark.triangle")
+                 .accessibilityHidden(true)
+-            Text("Jerkgram")
++            Text("Kage")
+                 .font(.headline)
+             Text(verbatim: StorageUnavailableText.message(language: self.locale.identifier))
+                 .font(.caption)
+diff --git a/submodules/AccountContext/Sources/AccountContext.swift b/submodules/AccountContext/Sources/AccountContext.swift
+index 7ada282e..b20f0101 100644
+--- a/submodules/AccountContext/Sources/AccountContext.swift
++++ b/submodules/AccountContext/Sources/AccountContext.swift
+@@ -2566,3 +2566,26 @@ public extension SharedAccountContext {
+         return await self.makeTextProcessingScreen(context: context, theme: theme, mode: mode, inputText: inputText, copyResult: copyResult, translateChat: translateChat, localOnly: false)
+     }
+ }
++
++public enum KageText {
++    private static let cache = NSCache<NSString, NSString>()
++    private static let lock = NSLock()
++    public static func key(_ owner: Int64, _ id: EngineMessage.Id) -> String {
++        return "kage.msg.\(owner).\(id.peerId.toInt64()).\(id.namespace).\(id.id)"
++    }
++    public static func read(_ key: String) -> String? {
++        lock.lock()
++        defer { lock.unlock() }
++        if let hit = cache.object(forKey: key as NSString) { return hit.length == 0 ? nil : hit as String }
++        let value = UserDefaults.standard.string(forKey: key)
++        cache.countLimit = 1024
++        cache.setObject((value ?? "") as NSString, forKey: key as NSString)
++        return value
++    }
++    public static func write(_ value: String?, _ key: String) {
++        lock.lock()
++        defer { lock.unlock() }
++        UserDefaults.standard.set(value, forKey: key)
++        cache.removeObject(forKey: key as NSString)
++    }
++}
+diff --git a/submodules/JerkgramTide/UI/PlayerScreen.swift b/submodules/JerkgramTide/UI/PlayerScreen.swift
+index b925734a..01d69516 100644
+--- a/submodules/JerkgramTide/UI/PlayerScreen.swift
++++ b/submodules/JerkgramTide/UI/PlayerScreen.swift
+@@ -1357,14 +1357,14 @@ final class PlayerScreen: UIViewController, UIGestureRecognizerDelegate, AVRoute
+         let alert = UIAlertController(title: extending ? labels("Искать также по коду записи?", "Also Search by ISRC?") : labels("Автоматически искать тексты?", "Find Lyrics Automatically?"),
+             message: labels(
+                 "LRC.RED и при необходимости LRCLIB увидят ваш IP-адрес, название и исполнителя из тегов или музыкального имени файла. " +
+-                    "В режиме с ISRC Jerkgram сначала отправит в LRC.RED код записи из тегов, если он доступен. " +
++                    "В режиме с ISRC Kage сначала отправит в LRC.RED код записи из тегов, если он доступен. " +
+                     "Аудио и данные чата не отправляются. " +
+                     "Тексты сохраняются на устройстве. " +
+                     "Автоматический текст может обновляться. " +
+                     "Ручной выбор и сдвиг сохраняются. " +
+                     "Отключить автопоиск для этого аккаунта можно в меню плеера.",
+                 "LRC.RED and, if needed, LRCLIB can see your IP address and the title and artist from the tags or audio filename. " +
+-                    "If you allow ISRC, Jerkgram first sends the ISRC from the tags to LRC.RED when available. " +
++                    "If you allow ISRC, Kage first sends the ISRC from the tags to LRC.RED when available. " +
+                     "No audio or chat data is sent. " +
+                     "Lyrics are saved on this device. " +
+                     "Automatic results may update. " +
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
+index b842c960..a3f0465f 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
+@@ -100,8 +100,8 @@ func jerkgramAboutController(context: AccountContext) -> JerkgramPageController
+         let copy = data.strings.jerkgram
+         let presentation = ItemListPresentationData(data)
+         var entries: [ProjectEntry] = []
+-        entries.append(ProjectEntry(stableId: 0, section: 0, title: "Jerkgram", detail: strings.releaseDetails(.current), content: .identity))
+-        entries.append(ProjectEntry(stableId: 1, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Канал Jerkgram" : "Jerkgram Channel", detail: "", content: .destination(.channel)))
++        entries.append(ProjectEntry(stableId: 0, section: 0, title: "Kage", detail: strings.releaseDetails(.current), content: .identity))
++        entries.append(ProjectEntry(stableId: 1, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Канал исходного проекта" : "Upstream Channel", detail: "", content: .destination(.channel)))
+         entries.append(ProjectEntry(stableId: 2, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Сообщество" : "Community", detail: "", content: .destination(.community)))
+         entries.append(ProjectEntry(stableId: 3, section: 0, title: "GitHub", detail: "", content: .destination(.repository)))
+         entries.append(ProjectEntry(stableId: 4, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Поддержать проект" : "Support the Project", detail: "", content: .destination(.support)))
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
+index 31d382f9..796a5846 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
+@@ -83,7 +83,7 @@ private final class JerkgramAboutSettingsHeaderItemNode: ListViewItemNode {
+         return { [weak self] item, params, neighbors in
+             let details = item.details
+             let width = max(1.0, params.width - params.leftInset - params.rightInset - 64.0)
+-            let (title, applyTitle) = makeTitle(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "Jerkgram", font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(20.0)), textColor: item.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
++            let (title, applyTitle) = makeTitle(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "Kage", font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(20.0)), textColor: item.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
+             let (text, applyText) = makeDetails(TextNodeLayoutArguments(attributedString: NSAttributedString(string: details, font: UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: Font.regular(15.0)), textColor: item.theme.list.freeTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
+             // RecentSessions uses a 128pt illustration with text beginning at 132pt.
+             let titleY: CGFloat = 132.0
+@@ -102,7 +102,7 @@ private final class JerkgramAboutSettingsHeaderItemNode: ListViewItemNode {
+                 let _ = applyText()
+                 self.titleNode.frame = CGRect(x: floor(center - title.size.width / 2.0), y: titleY, width: title.size.width, height: title.size.height)
+                 self.detailsNode.frame = CGRect(x: floor(center - text.size.width / 2.0), y: textY, width: text.size.width, height: text.size.height)
+-                self.titleNode.accessibilityLabel = "Jerkgram"
++                self.titleNode.accessibilityLabel = "Kage"
+                 self.detailsNode.isAccessibilityElement = !details.isEmpty
+                 self.detailsNode.accessibilityLabel = details
+             })
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramProfileOptions.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramProfileOptions.swift
+index 05842171..e148b23e 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramProfileOptions.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramProfileOptions.swift
+@@ -20,7 +20,7 @@ extension JerkgramGlassPreference.Option {
+         case .animated: return ru ? "Анимированный фон" : "Animated Background"
+         case .tint: return ru ? "Цветовой оттенок" : "Color Tint"
+         case .reduced: return ru ? "Облегчённое размытие" : "Reduced Blur"
+-        case .settings: return ru ? "Фон настроек и разделов Jerkgram" : "Settings and Jerkgram Sections Background"
++        case .settings: return ru ? "Фон настроек и разделов Kage" : "Settings and Kage Sections Background"
+         }
+     }
+ }
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift
+index 3ff5938f..d1963037 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift
+@@ -44,18 +44,18 @@ struct JerkgramSettingsStrings {
+         return "Add \(additions) and \(self.linkCount(links)). Keep \(names). Skip \(unavailable)."
+     }
+ 
+-    var about: String { self.russian ? "О Jerkgram" : "About" }
++    var about: String { self.russian ? "О Kage" : "About" }
+     var support: String { self.russian ? "Поддержать проект" : "Support the Project" }
+     var privacy: String { self.russian ? "КОНФИДЕНЦИАЛЬНОСТЬ" : "PRIVACY" }
+     var usage: String { self.russian ? "Статистика использования" : "Usage Statistics" }
+     var usageNote: String {
+         return self.russian
+-            ? "При первой установке статистика включена. При обновлении сохраняется ваш выбор для всех аккаунтов на устройстве. Сервис статистики Jerkgram получает время установки, запусков и событий сеанса, версию и номер сборки Jerkgram и версию iOS. До отключения случайный идентификатор связывает события. Сервис видит ваш IP-адрес. В событиях нет данных аккаунта Telegram, сообщений и контактов. Выключение останавливает сбор и отправку, отменяет запросы и очищает очередь на устройстве. Переключатель не удаляет уже отправленные данные."
+-            : "Statistics are on for a new installation. Updates keep your choice for all accounts on this device. The Jerkgram statistics service receives installation, launch and session event times, the Jerkgram version and build, and the iOS version. A random ID links events until you turn statistics off. The service sees your IP address. Events exclude Telegram account data, messages and contacts. Turning this off stops collection and delivery, cancels requests and clears the local queue. It cannot erase data already sent."
++            ? "При первой установке статистика включена. При обновлении сохраняется ваш выбор для всех аккаунтов на устройстве. Сервис статистики исходного проекта получает время установки, запусков и событий сеанса, версию и номер сборки Kage и версию iOS. До отключения случайный идентификатор связывает события. Сервис видит ваш IP-адрес. В событиях нет данных аккаунта Telegram, сообщений и контактов. Выключение останавливает сбор и отправку, отменяет запросы и очищает очередь на устройстве. Переключатель не удаляет уже отправленные данные."
++            : "Statistics are on for a new installation. Updates keep your choice for all accounts on this device. The upstream statistics service receives installation, launch and session event times, the Kage version and build, and the iOS version. A random ID links events until you turn statistics off. The service sees your IP address. Events exclude Telegram account data, messages and contacts. Turning this off stops collection and delivery, cancels requests and clears the local queue. It cannot erase data already sent."
+     }
+-    var channel: String { self.russian ? "Канал Jerkgram" : "Jerkgram Channel" }
++    var channel: String { self.russian ? "Канал исходного проекта" : "Upstream Channel" }
+     var community: String { self.russian ? "Сообщество" : "Community" }
+-    var version: String { self.russian ? "Версия Jerkgram" : "Jerkgram Version" }
++    var version: String { self.russian ? "Версия Kage" : "Kage Version" }
+     var build: String { self.russian ? "Сборка" : "Build" }
+     var base: String { self.russian ? "База Telegram" : "Telegram Base" }
+     var textSending: String { self.russian ? "Отправка текста" : "Text Sending" }
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift b/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift
+index 10e39570..dce630c9 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift
+@@ -752,6 +752,6 @@ struct PersonalSettingsArchive: Codable, Equatable {
+             } catch {
+                 return false
+             }
+-        }, suggestedName: { _ in "Jerkgram-Archive" })
++        }, suggestedName: { _ in "Kage-Archive" })
+     }
+ }
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsTransfer.swift b/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsTransfer.swift
+index 51d7acc8..195d370a 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsTransfer.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsTransfer.swift
+@@ -244,7 +244,7 @@ final class PersonalSettingsTransfer {
+         }))
+     }
+ 
+-    private func alert(_ text: String, title: String = "Jerkgram", confirm: String? = nil, action: (() -> Void)? = nil) {
++    private func alert(_ text: String, title: String = "Kage", confirm: String? = nil, action: (() -> Void)? = nil) {
+         guard self.visible else { return }
+         var actions: [TextAlertAction] = []
+         if let confirm, let action {
+@@ -739,7 +739,7 @@ final class PersonalSettingsTransfer {
+                     ? "Удалить только проверенные локальные данные (\(names))?\n\nЧасть данных останется на устройстве (\(limited)). Сообщения в Telegram сохранятся."
+                     : "Delete only verified local data (\(names))?\n\nSome data will remain on this device (\(limited)). Telegram messages will be kept."
+             } else {
+-                text = (ru ? "Очистить локальные данные Jerkgram: " : "Clear local Jerkgram data: ") + names +
++                text = (ru ? "Очистить локальные данные Kage: " : "Clear local Kage data: ") + names +
+                 (ru ? "? Будут очищены выбранные записи в хранилищах, охваченных этой операцией. Обычные сообщения на сервере не удаляются. Копии в других хранилищах, резервных копиях и экспортированных файлах могут остаться. Физическое стирание не гарантируется." : "? This clears selected records in the stores covered by this operation. Ordinary server messages are not deleted. Copies in other stores, backups and exported files may remain. Physical erasure is not guaranteed.")
+             }
+             if paired { text += "\n\n" + pairingNote }
+@@ -903,7 +903,7 @@ final class PersonalSettingsTransfer {
+                 }))
+             }
+             actions.append(confirm)
+-            page.present(textAlertController(context: owner.context, title: finishOnly ? "Jerkgram" : (ru ? "Удаление локальных данных" : "Delete Local Data"), text: text,
++            page.present(textAlertController(context: owner.context, title: finishOnly ? "Kage" : (ru ? "Удаление локальных данных" : "Delete Local Data"), text: text,
+                 actions: actions, actionLayout: actions.count > 2 ? .vertical : .horizontal), in: .window(.root))
+         }
+     }
+@@ -994,7 +994,7 @@ final class PersonalSettingsTransfer {
+ 
+     private func confirmCode(_ ticket: UUID, code: DocumentRecoveryCode) {
+         let title = self.ru ? "Код восстановления архива" : "Archive recovery code"
+-        let text = (self.ru ? "Сохраните код отдельно от архива. Без него восстановить эту экспортированную копию невозможно. Jerkgram не сохраняет код.\n\n" : "Save this code separately from the archive. This exported copy cannot be recovered without it. Jerkgram does not store the code.\n\n") + code.value
++        let text = (self.ru ? "Сохраните код отдельно от архива. Без него восстановить эту экспортированную копию невозможно. Kage не сохраняет код.\n\n" : "Save this code separately from the archive. This exported copy cannot be recovered without it. Kage does not store the code.\n\n") + code.value
+         self.exportDialog(ticket, title: title, text: text, actions: [
+             TextAlertAction(type: .genericAction, title: self.data.strings.Common_Cancel, action: {}),
+             TextAlertAction(type: .defaultAction, title: self.ru ? "Копировать код" : "Copy code", action: { [weak self] in
+diff --git a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift b/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
+index 6dbc0049..418337f4 100644
+--- a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
++++ b/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
+@@ -322,7 +322,7 @@ public struct JerkgramStrings {
+     public var communityNoPosts: String { self.text(.communityNoPosts) }
+ 
+     private static let english: [JerkgramStringKey: String] = [
+-        .settingsTitle: "Jerkgram",
++        .settingsTitle: "Kage",
+         .basicFunctions: "Basic Functions",
+         .ghostMode: "Ghost Mode",
+         .messages: "Messages",
+@@ -370,7 +370,7 @@ public struct JerkgramStrings {
+         .deletedReplies: "Deleted Replies",
+         .portableReply: "Portable Reply",
+         .saveDeletedMedia: "Save Deleted Media",
+-        .portableReplyHint: "The reply is materialized only after Send. Media is kept only in Jerkgram's internal cache: up to 1 GB for 30 days; if bytes are unavailable, a text fallback is used.",
++        .portableReplyHint: "The reply is materialized only after Send. Media is kept only in Kage's internal cache: up to 1 GB for 30 days; if bytes are unavailable, a text fallback is used.",
+ 
+         .protectionEnabled: "Bypass Protection",
+         .shareFromGallery: "Share from Gallery",
+@@ -387,10 +387,10 @@ public struct JerkgramStrings {
+         .oneTimeSave: "Save One-Time Media",
+         .oneTimeMedia: "One-Time Media",
+         .storySave: "Save Stories",
+-        .appearancePlaceholder: "Jerkgram appearance settings will be added here.",
++        .appearancePlaceholder: "Kage appearance settings will be added here.",
+         .profileBackground: "Profile Background",
+         .localChatFolder: "On This Device",
+-        .localChatFolderInfo: "This folder is stored on this device. You can transfer it with a Jerkgram backup.",
++        .localChatFolderInfo: "This folder is stored on this device. You can transfer it with a Kage backup.",
+         .backdropDiagnostics: "Background Diagnostics",
+         .startBackdropRecording: "Start Recording",
+         .stopBackdropRecording: "Stop Recording",
+@@ -404,7 +404,7 @@ public struct JerkgramStrings {
+         .colorTint: "Color Tint",
+         .reducedBlur: "Reduced Blur",
+         .animatedBackgroundHint: "The video avatar loops and uses Telegram's cache. In Low Power Mode or with Reduced Blur, a static frame is used.",
+-        .profileEffectDisabledHint: "When the main effect is disabled, Jerkgram creates no additional profile views, observers, or image/palette pipeline. New values apply the next time the profile opens.",
++        .profileEffectDisabledHint: "When the main effect is disabled, Kage creates no additional profile views, observers, or image/palette pipeline. New values apply the next time the profile opens.",
+         .other: "Other",
+         .interface: "Interface",
+         .messageSeconds: "Message Seconds",
+@@ -443,8 +443,8 @@ public struct JerkgramStrings {
+ 
+         .importSettings: "Import Settings",
+         .exportSettings: "Export Settings",
+-        .importArchive: "Import Jerkgram Archive",
+-        .exportArchive: "Export Jerkgram Archive",
++        .importArchive: "Import Kage Archive",
++        .exportArchive: "Export Kage Archive",
+ 
+         .sendStyleNormal: "Normal",
+         .sendStyleBold: "Bold",
+@@ -455,7 +455,7 @@ public struct JerkgramStrings {
+         .sendStyleSpoiler: "Spoiler",
+         .sendStyleExamplePrefix: "Example: ",
+         .sendStyleExampleBody: "this is how your text will look",
+-        .community: "Jerkgram Community",
++        .community: "Kage Community",
+         .communityHint: "News, builds and updates",
+         .copyExtensionDiagnostics: "Copy Extension Diagnostics",
+         .communityLoading: "Loading channel…",
+@@ -464,7 +464,7 @@ public struct JerkgramStrings {
+     ]
+ 
+     private static let russian: [JerkgramStringKey: String] = [
+-        .settingsTitle: "Jerkgram",
++        .settingsTitle: "Kage",
+         .basicFunctions: "Основные функции",
+         .ghostMode: "Режим призрака",
+         .messages: "Сообщения",
+@@ -479,7 +479,7 @@ public struct JerkgramStrings {
+         .mediaAndStories: "Медиа и истории",
+         .appearance: "Оформление",
+         .debugResearch: "Отладка / Исследования",
+-        .about: "О Jerkgram",
++        .about: "О Kage",
+ 
+         .profileCard: "Карточка профиля",
+         .showIds: "Показывать ID",
+@@ -512,7 +512,7 @@ public struct JerkgramStrings {
+         .deletedReplies: "Удалённые ответы",
+         .portableReply: "Переносимый ответ",
+         .saveDeletedMedia: "Сохранять удалённые медиа",
+-        .portableReplyHint: "Ответ создаётся после отправки. Медиа хранится во внутреннем кэше Jerkgram до 30 дней, не более 1 ГБ. Если файл недоступен, отправляется текст.",
++        .portableReplyHint: "Ответ создаётся после отправки. Медиа хранится во внутреннем кэше Kage до 30 дней, не более 1 ГБ. Если файл недоступен, отправляется текст.",
+ 
+         .protectionEnabled: "Включить обход защиты",
+         .shareFromGallery: "Поделиться из галереи",
+@@ -529,7 +529,7 @@ public struct JerkgramStrings {
+         .oneTimeSave: "Сохранение одноразовых медиа",
+         .oneTimeMedia: "Одноразовые медиа",
+         .storySave: "Сохранение историй",
+-        .appearancePlaceholder: "Настройки оформления Jerkgram будут добавляться в этот раздел.",
++        .appearancePlaceholder: "Настройки оформления Kage будут добавляться в этот раздел.",
+         .profileBackground: "Фон профиля",
+         .localChatFolder: "На этом устройстве",
+         .localChatFolderInfo: "Эта папка сохранена на устройстве. Её можно перенести через резервную копию Jerkgram.",
+@@ -546,7 +546,7 @@ public struct JerkgramStrings {
+         .colorTint: "Цветовой оттенок",
+         .reducedBlur: "Облегчённое размытие",
+         .animatedBackgroundHint: "Видеоаватар зацикливается и использует кэш Telegram. В режиме энергосбережения или облегчённого размытия используется статический кадр.",
+-        .profileEffectDisabledHint: "Когда главный эффект выключен, Jerkgram не создаёт дополнительные profile views, observers или image/palette pipeline. Новые значения применяются при следующем открытии профиля.",
++        .profileEffectDisabledHint: "Когда главный эффект выключен, Kage не создаёт дополнительные profile views, observers или image/palette pipeline. Новые значения применяются при следующем открытии профиля.",
+         .other: "Прочее",
+         .interface: "Интерфейс",
+         .messageSeconds: "Секунды в сообщениях",
+@@ -585,8 +585,8 @@ public struct JerkgramStrings {
+ 
+         .importSettings: "Импорт настроек",
+         .exportSettings: "Экспорт настроек",
+-        .importArchive: "Импорт архива Jerkgram",
+-        .exportArchive: "Экспорт архива Jerkgram",
++        .importArchive: "Импорт архива Kage",
++        .exportArchive: "Экспорт архива Kage",
+ 
+         .sendStyleNormal: "Обычный",
+         .sendStyleBold: "Жирный",
+@@ -597,7 +597,7 @@ public struct JerkgramStrings {
+         .sendStyleSpoiler: "Спойлер",
+         .sendStyleExamplePrefix: "Пример: ",
+         .sendStyleExampleBody: "так будет выглядеть ваш текст",
+-        .community: "Сообщество Jerkgram",
++        .community: "Сообщество Kage",
+         .communityHint: "Новости, сборки и обновления",
+         .copyExtensionDiagnostics: "Копировать диагностику расширений",
+         .communityLoading: "Загрузка канала…",
+@@ -674,7 +674,7 @@ public extension JerkgramStrings {
+             : "This changes only the local displayed balance. Your real Telegram balance is not modified."
+     }
+     var aboutBuild119Summary: String {
+-        "Jerkgram\nOfficial Telegram 12.9.2\nBuild 119"
++        "Kage\nOfficial Telegram 12.9.2\nBuild 119"
+     }
+     func build119DataSummary(_ duration: String, _ mediaLimit: String, _ accountPeerId: Int64) -> String {
+         if self.languageCode == "ru" {
+@@ -746,9 +746,9 @@ public extension JerkgramStrings {
+ 
+     var build124DiagnosticsSummary: String {
+         if self.languageCode == "ru" {
+-            return "Диагностика и исследовательские инструменты Jerkgram"
++            return "Диагностика и исследовательские инструменты Kage"
+         } else {
+-            return "Jerkgram diagnostics and research tools"
++            return "Kage diagnostics and research tools"
+         }
+     }
+ 
+@@ -847,15 +847,15 @@ public extension JerkgramStrings {
+ public extension JerkgramStrings {
+     var version: String { self.languageCode == "ru" ? "ВЕРСИЯ" : "VERSION" }
+     var privacy: String { self.languageCode == "ru" ? "КОНФИДЕНЦИАЛЬНОСТЬ" : "PRIVACY" }
+-    var jerkgramVersion: String { self.languageCode == "ru" ? "Версия Jerkgram" : "Jerkgram Version" }
++    var jerkgramVersion: String { self.languageCode == "ru" ? "Версия Kage" : "Kage Version" }
+     var build: String { self.languageCode == "ru" ? "Сборка" : "Build" }
+     var telegramBase: String { self.languageCode == "ru" ? "База Telegram" : "Telegram Base" }
+     var anonymousAnalytics: String { self.languageCode == "ru" ? "Статистика использования" : "Usage Statistics" }
+     var anonymousAnalyticsDescription: String {
+         if self.languageCode == "ru" {
+-            return "Включено по умолчанию. Сервису статистики Jerkgram отправляются события установки, запусков и сессий, время событий и версии Jerkgram (включая номер сборки) и iOS. Псевдонимный ID позволяет связывать события до отключения; сервис получает сетевые метаданные, включая IP-адрес. Данные Telegram-аккаунта, сообщения и контакты не входят в эти события. При отключении прекращаются сбор и новые отправки, отменяются активные запросы и очищается локальная очередь. Уже переданные данные не удаляются этим переключателем."
++            return "Включено по умолчанию. Сервису статистики Kage отправляются события установки, запусков и сессий, время событий и версии Kage (включая номер сборки) и iOS. Псевдонимный ID позволяет связывать события до отключения; сервис получает сетевые метаданные, включая IP-адрес. Данные Telegram-аккаунта, сообщения и контакты не входят в эти события. При отключении прекращаются сбор и новые отправки, отменяются активные запросы и очищается локальная очередь. Уже переданные данные не удаляются этим переключателем."
+         } else {
+-            return "Enabled by default. The Jerkgram usage statistics service receives installation, launch and session events, event times, and Jerkgram (including build) and iOS versions. A pseudonymous ID links events until disabled; the service receives network metadata including the IP address. Telegram account data, messages and contacts are not part of these events. Turning statistics off stops collection and new submissions, cancels active requests and clears the local queue. Data already transmitted is not erased by this switch."
++            return "Enabled by default. The Kage usage statistics service receives installation, launch and session events, event times, and Kage (including build) and iOS versions. A pseudonymous ID links events until disabled; the service receives network metadata including the IP address. Telegram account data, messages and contacts are not part of these events. Turning statistics off stops collection and new submissions, cancels active requests and clears the local queue. Data already transmitted is not erased by this switch."
+         }
+     }
+ }
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+index 6260fe9b..19b410e0 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+@@ -111,9 +111,28 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+     
+     private var relativeDateTimer: (timer: SwiftSignalKit.Timer, period: Int32)?
+     
++    private var kagePeriod: Int32?
++    private func updateRelativeTimer() {
++        var period = self.kagePeriod
++        if case .none = self.visibility { period = nil }
++        guard self.relativeDateTimer?.period != period else { return }
++        self.relativeDateTimer?.timer.invalidate()
++        self.relativeDateTimer = nil
++        guard let period else { return }
++        let timer = SwiftSignalKit.Timer(timeout: Double(period), repeat: true, completion: { [weak self] in
++            self?.requestFullUpdate?(ControlledTransition(duration: 0.15, curve: .easeInOut, interactive: false))
++        }, queue: Queue.mainQueue())
++        self.relativeDateTimer = (timer, period)
++        timer.start()
++    }
++
+     override public var visibility: ListViewItemNodeVisibility {
+         didSet {
+             if oldValue != self.visibility {
++                self.updateRelativeTimer()
++                if case .none = oldValue, self.kagePeriod != nil {
++                    self.requestFullUpdate?(ControlledTransition(duration: 0.15, curve: .easeInOut, interactive: false))
++                }
+                 switch self.visibility {
+                 case .none:
+                     self.textNode.visibilityRect = nil
+@@ -452,6 +471,10 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+                     messageEntities = entities.filter(\.isShownFromSuspiciousPeer)
+                 }
+                 
++                if !item.message.text.isEmpty, let local = KageText.read(KageText.key(item.context.account.peerId.toInt64(), item.message.id)) {
++                    rawText = (item.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "〔локально〕 " : "〔local〕 ") + local
++                    messageEntities = []
++                }
+                 var formattedDateUpdatePeriod: Int32?
+                 if let messageEntities {
+                     for entity in messageEntities {
+@@ -812,20 +835,9 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+                             animation.animator.updatePosition(layer: strongSelf.containerNode.layer, position: CGRect(origin: CGPoint(), size: boundingSize).center, completion: nil)
+                             animation.animator.updateBounds(layer: strongSelf.containerNode.layer, bounds: CGRect(origin: CGPoint(), size: boundingSize), completion: nil)
+                             
+-                            if let formattedDateUpdatePeriod {
+-                                if strongSelf.relativeDateTimer?.period != formattedDateUpdatePeriod {
+-                                    strongSelf.relativeDateTimer?.timer.invalidate()
+-                                    strongSelf.relativeDateTimer = nil
+-                                }
+-                                strongSelf.relativeDateTimer = (SwiftSignalKit.Timer(timeout: Double(formattedDateUpdatePeriod), repeat: true, completion: { [weak self] in
+-                                    self?.requestFullUpdate?(ControlledTransition(duration: 0.15, curve: .easeInOut, interactive: false))
+-                                }, queue: Queue.mainQueue()), formattedDateUpdatePeriod)
+-                                strongSelf.relativeDateTimer?.timer.start()
+-                            } else if let (timer, _) = strongSelf.relativeDateTimer {
+-                                strongSelf.relativeDateTimer = nil
+-                                timer.invalidate()
+-                            }
+-                            
++                            strongSelf.kagePeriod = formattedDateUpdatePeriod
++                            strongSelf.updateRelativeTimer()
++
+                             if strongSelf.isSummaryApplied != isSummaryApplied {
+                                 strongSelf.isSummaryApplied = isSummaryApplied
+                                 itemApply?.setInvertOffsetDirection()
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
+new file mode 100644
+index 00000000..2edc9bfa
+--- /dev/null
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
+@@ -0,0 +1,116 @@
++import UIKit
++import PhotosUI
++import ImageIO
++
++struct KageProfile: Codable {
++    var first = ""
++    var last = ""
++    var bio = ""
++    var tint = 0
++    var style = 0
++    var avatar: Data?
++    static func read(_ key: String) -> KageProfile {
++        guard let data = UserDefaults.standard.data(forKey: key), let value = try? PropertyListDecoder().decode(Self.self, from: data) else { return Self() }
++        return value
++    }
++}
++
++final class KageEditor: UIViewController, PHPickerViewControllerDelegate {
++    var profile = KageProfile()
++    var finish: ((KageProfile?) -> Void)?
++    private let first = UITextField()
++    private let last = UITextField()
++    private let bio = UITextField()
++    private let tint = UISegmentedControl(items: ["Авто", "Ирис", "Море", "Роза"])
++    private let style = UISegmentedControl(items: ["Обычный", "Жирный", "Курсив"])
++    private let avatar = UIButton(type: .system)
++    private let save = UIButton(type: .system)
++    private var progress: Progress?
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++        view.backgroundColor = .systemBackground
++        let scroll = UIScrollView()
++        scroll.translatesAutoresizingMaskIntoConstraints = false
++        scroll.keyboardDismissMode = .interactive
++        view.addSubview(scroll)
++        let stack = UIStackView()
++        stack.axis = .vertical
++        stack.spacing = 14
++        stack.translatesAutoresizingMaskIntoConstraints = false
++        scroll.addSubview(stack)
++        NSLayoutConstraint.activate([
++            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
++            scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
++            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
++            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
++            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
++            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
++            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
++            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
++            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)
++        ])
++        let label = UILabel()
++        label.text = "Kage · Только на этом устройстве"
++        label.numberOfLines = 0
++        label.font = .preferredFont(forTextStyle: .headline)
++        stack.addArrangedSubview(label)
++        for (field, hint, value) in [(first,"Имя",profile.first),(last,"Фамилия",profile.last),(bio,"Описание",profile.bio)] {
++            field.placeholder = hint
++            field.text = value
++            field.borderStyle = .roundedRect
++            stack.addArrangedSubview(field)
++        }
++        tint.selectedSegmentIndex = profile.tint
++        style.selectedSegmentIndex = profile.style
++        stack.addArrangedSubview(tint)
++        stack.addArrangedSubview(style)
++        let reset = UIButton(type: .system)
++        let cancel = UIButton(type: .system)
++        for (button, title, action) in [(avatar,"Выбрать аватар",#selector(pick)),(save,"Сохранить",#selector(commit)),(reset,"Вернуть оригинал",#selector(restore)),(cancel,"Отмена",#selector(close))] {
++            button.setTitle(title, for: .normal)
++            button.addTarget(self, action: action, for: .touchUpInside)
++            stack.addArrangedSubview(button)
++        }
++        reset.tintColor = .systemRed
++        view.tintColor = .systemPurple
++    }
++    @objc private func close() { progress?.cancel(); dismiss(animated: true) }
++    @objc private func restore() { finish?(nil); close() }
++    @objc private func commit() {
++        profile.first = first.text ?? ""
++        profile.last = last.text ?? ""
++        profile.bio = bio.text ?? ""
++        profile.tint = tint.selectedSegmentIndex
++        profile.style = style.selectedSegmentIndex
++        finish?(profile)
++        close()
++    }
++    @objc private func pick() {
++        var config = PHPickerConfiguration()
++        config.filter = .images
++        let picker = PHPickerViewController(configuration: config)
++        picker.delegate = self
++        present(picker, animated: true)
++    }
++    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
++        picker.dismiss(animated: true)
++        guard let provider = results.first?.itemProvider else { return }
++        avatar.isEnabled = false
++        save.isEnabled = false
++        progress = provider.loadFileRepresentation(forTypeIdentifier: "public.image") { [weak self] url, _ in
++            let data: Data? = url.flatMap { url in
++                guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
++                      let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 640] as CFDictionary) else { return nil }
++                return UIImage(cgImage: thumb).jpegData(compressionQuality: 0.88)
++            }
++            DispatchQueue.main.async {
++                guard let self else { return }
++                if let data { self.profile.avatar = data }
++                self.avatar.setTitle(data == nil ? "Ошибка · Повторить" : "Фото выбрано · Заменить", for: .normal)
++                self.avatar.isEnabled = true
++                self.save.isEnabled = true
++            }
++        }
++    }
++}
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+index 8066dafa..03d38ab8 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
+@@ -249,6 +249,20 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+     var requestAvatarExpansion: ((Bool, [AvatarGalleryEntry], AvatarGalleryEntry?, (ASDisplayNode, CGRect, () -> (UIView?, UIView?))?) -> Void)?
+     var requestOpenAvatarForEditing: ((Bool) -> Void)?
+     var cancelUpload: (() -> Void)?
++    var openKage: (() -> Void)?
++    private let kageButton = UIButton(type: .system)
++    private let kagePhoto = UIImageView()
++    private let kageBackdrop = UIView()
++    var kage = KageProfile() {
++        didSet {
++            kagePhoto.image = kage.avatar.flatMap { UIImage(data: $0) }
++            kagePhoto.contentMode = .scaleAspectFill
++            kagePhoto.clipsToBounds = true
++            kageBackdrop.backgroundColor = [UIColor.clear, .systemPurple, .systemTeal, .systemPink][kage.tint].withAlphaComponent(kage.tint == 0 ? 0 : 0.26)
++        }
++    }
++    @objc private func editKage() { openKage?() }
++
+     var requestUpdateLayout: ((Bool) -> Void)?
+     var animateOverlaysFadeIn: (() -> Void)?
+     var updateUnderHeaderContentsAlpha: ((CGFloat, ContainedViewLayoutTransition) -> Void)?
+@@ -1292,7 +1306,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+         let titleStringText: String
+         let smallTitleAttributes: MultiScaleTextState.Attributes
+         let titleAttributes: MultiScaleTextState.Attributes
+-        let subtitleStringText: String
++        var subtitleStringText: String
+         var subtitleAttributedText: NSAttributedString?
+         let smallSubtitleAttributes: MultiScaleTextState.Attributes
+         let subtitleAttributes: MultiScaleTextState.Attributes
+@@ -1339,9 +1353,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+                 }
+             }
+ 
++            let alias = [kage.first, kage.last].filter { !$0.isEmpty }.joined(separator: " ")
++            if !alias.isEmpty { title = alias + " · K" }
++            let kageFont = kage.style == 1 ? UIFont.boldSystemFont(ofSize: 28) : (kage.style == 2 ? UIFont.italicSystemFont(ofSize: 28) : Font.medium(28.0))
+             titleStringText = title
+-            titleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white)
+-            smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
++            titleAttributes = MultiScaleTextState.Attributes(font: kageFont, color: .white)
++            smallTitleAttributes = MultiScaleTextState.Attributes(font: kageFont, color: .white, shadowColor: titleShadowColor)
+             
+             if self.isSettings, case let .user(user) = peer {
+                 let hidden = user.id == self.context.account.peerId && JerkgramOwnPhonePreference.isHidden(self.context)
+@@ -1467,6 +1484,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             usernameString = ("", MultiScaleTextState.Attributes(font: Font.regular(16.0), color: .white))
+         }
+         
++        if !kage.bio.isEmpty { subtitleStringText = kage.bio }
+         let textSideInset: CGFloat = 36.0
+         let expandedAvatarHeight: CGFloat = expandedAvatarListSize.height
+         
+@@ -2505,6 +2523,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+             backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: -2000.0 + apparentHeight), size: CGSize(width: width, height: 2000.0))
+         }
+         
++        if kageButton.superview == nil {
++            kageButton.setTitle("Kage ✎", for: .normal)
++            kageButton.setTitleColor(.white, for: .normal)
++            kageButton.backgroundColor = UIColor(rgb: 0x6235ab)
++            kageButton.layer.cornerRadius = 16
++            kageButton.accessibilityLabel = "Локальный профиль Kage"
++            kageButton.addTarget(self, action: #selector(editKage), for: .touchUpInside)
++            regularContentNode.view.addSubview(kageButton)
++            kageBackdrop.isUserInteractionEnabled = false
++            regularContentNode.view.insertSubview(kageBackdrop, at: 0)
++            regularContentNode.view.addSubview(kagePhoto)
++        }
++        kageButton.frame = CGRect(x: width - 98, y: roundAvatarFrame.midY - 16, width: 82, height: 32)
++        kageButton.isHidden = isSearching || isMediaOnly || isAvatarExpanded || roundAvatarFrame.midY < navigationHeight + 20
++        kageBackdrop.frame = CGRect(x: 0, y: 0, width: width, height: max(0, resolvedHeight))
++        kagePhoto.frame = roundAvatarFrame
++        kagePhoto.layer.cornerRadius = roundAvatarFrame.width * 0.5
++        kagePhoto.isHidden = isAvatarExpanded || kagePhoto.image == nil
+         transition.updateFrame(node: self.regularContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: resolvedHeight)))
+         
+         transition.updateFrameAdditive(node: self.buttonsContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentBackgroundHeight - backgroundHeight), size: CGSize(width: width, height: 1000.0)))
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index ca1c904c..25746dbd 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -1760,6 +1760,23 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+             navigationBar.layer.animateAlpha(from: 0.0, to: navigationBar.alpha, duration: 0.25)
+         }
+         
++        let kageKey = "kage.profile.\(self.context.account.peerId.toInt64()).\(self.peerId.toInt64())"
++        self.headerNode.kage = KageProfile.read(kageKey)
++        self.headerNode.openKage = { [weak self, weak controller] in
++            guard let self else { return }
++            let editor = KageEditor()
++            editor.profile = self.headerNode.kage
++            editor.finish = { [weak self] value in
++                if let value, let data = try? PropertyListEncoder().encode(value) {
++                    UserDefaults.standard.set(data, forKey: kageKey)
++                } else {
++                    UserDefaults.standard.removeObject(forKey: kageKey)
++                }
++                self?.headerNode.kage = value ?? KageProfile()
++                self?.requestLayout()
++            }
++            controller?.present(editor, animated: true)
++        }
+         self.headerNode.requestUpdateLayout = { [weak self] animated in
+             guard let strongSelf = self else {
+                 return
+diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
+index c47be628..5b0f4e82 100644
+--- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
++++ b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
+@@ -129,11 +129,11 @@ private final class JerkgramStorageOverviewComponent: Component {
+                 transition.setPosition(view: view, position: CGPoint(x: centerX, y: chartFrame.minY + chartHeight * 0.5))
+                 view.isUserInteractionEnabled = false
+                 view.isAccessibilityElement = true
+-                view.accessibilityLabel = ru ? "Локальные данные Jerkgram" : "Jerkgram Local Data"
++                view.accessibilityLabel = ru ? "Локальные данные Kage" : "Kage Local Data"
+                 view.accessibilityValue = sizeText
+             }
+             y += (nonempty.isEmpty ? 100.0 : chartSize.height) + 23.0
+-            let titleSize = self.title.update(transition: transition, component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: ru ? "Локальные данные Jerkgram" : "Jerkgram Local Data", font: Font.semibold(20.0), textColor: component.theme.list.itemPrimaryTextColor)), horizontalAlignment: .center, maximumNumberOfLines: 0)), environment: {}, containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0))
++            let titleSize = self.title.update(transition: transition, component: AnyComponent(MultilineTextComponent(text: .plain(NSAttributedString(string: ru ? "Локальные данные Kage" : "Kage Local Data", font: Font.semibold(20.0), textColor: component.theme.list.itemPrimaryTextColor)), horizontalAlignment: .center, maximumNumberOfLines: 0)), environment: {}, containerSize: CGSize(width: availableSize.width - sideInset - rightSideInset, height: 1000.0))
+             if let view = self.title.view {
+                 if view.superview == nil { self.addSubview(view) }
+                 view.accessibilityTraits = .header
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
+index 4df74f13..e33724d9 100644
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
+@@ -110,7 +110,7 @@ extension ChatControllerImpl {
+ 
+             let _ = combineLatest(queue: .mainQueue(),
+                 self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId)),
+-                contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, messages: updatedMessages, controllerInteraction: self.controllerInteraction, selectAll: selectAll, interfaceInteraction: self.interfaceInteraction, messageNode: node as? ChatMessageItemView, authorActions: self.jerkgramAuthorActions(topMessage), burnAction: topMessage.id == message.id ? self.jerkgramBurnAction(topMessage) : nil),
++                contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, messages: updatedMessages, controllerInteraction: self.controllerInteraction, selectAll: selectAll, interfaceInteraction: self.interfaceInteraction, messageNode: node as? ChatMessageItemView, authorActions: self.kageActions(topMessage) + self.jerkgramAuthorActions(topMessage), burnAction: topMessage.id == message.id ? self.jerkgramBurnAction(topMessage) : nil),
+                 peerMessageAllowedReactions(context: self.context, message: topMessage, ignoreDefault: canBypassReactionRestrictions),
+                 selection,
+                 local ? tagMessageReactions(context: self.context, subPeerId: nil, local: true) : topMessageReactions(context: self.context, message: topMessage, subPeerId: self.chatLocation.threadId.flatMap(EnginePeer.Id.init), ignoreDefault: canBypassReactionRestrictions),
+@@ -973,6 +973,34 @@ private extension ChatControllerImpl {
+ 
+     // These are peers of Forward and Select. Only the two reversible rules
+     // have a second step, to choose their scope against the latest snapshot.
++    func kageActions(_ message: EngineRawMessage) -> [ContextMenuItem] {
++        let id = message.id
++        guard id.namespace == Namespaces.Message.Cloud, !message.text.isEmpty, id.peerId == self.chatLocation.peerId else { return [] }
++        let key = KageText.key(self.context.account.peerId.toInt64(), id)
++        let ru = self.presentationData.strings.baseLanguageCode.hasPrefix("ru")
++        return [.action(ContextMenuActionItem(text: ru ? "Изменить на устройстве" : "Edit on device", icon: { _ in nil }, action: { [weak self] menu, _ in
++            menu?.dismiss(completion: { [weak self] in
++                guard let self, self.chatLocation.peerId == id.peerId else { return }
++                let saved = KageText.read(key)
++                let alert = UIAlertController(title: ru ? "Только на этом устройстве" : "Only on this device", message: nil, preferredStyle: .alert)
++                alert.addTextField { $0.text = saved ?? message.text }
++                let save: (String?) -> Void = { [weak self] value in
++                    KageText.write(value, key)
++                    self?.controllerInteraction?.requestMessageUpdate(id, false, nil)
++                }
++                alert.addAction(UIAlertAction(title: ru ? "Сохранить" : "Save", style: .default) { [weak alert] _ in
++                    guard let text = alert?.textFields?.first?.text, !text.isEmpty else { return }
++                    save(text == message.text ? nil : text)
++                })
++                if saved != nil {
++                    alert.addAction(UIAlertAction(title: ru ? "Вернуть оригинал" : "Restore original", style: .destructive) { _ in save(nil) })
++                }
++                alert.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
++                self.present(alert, animated: true)
++            })
++        }))]
++    }
++
+     func jerkgramAuthorActions(_ message: EngineRawMessage) -> [ContextMenuItem] {
+         let chat = message.id.peerId
+         guard chat == self.chatLocation.peerId, message.id.namespace == Namespaces.Message.Cloud,
+diff --git a/submodules/TelegramUIPreferences/Sources/JerkgramMusicPlayer.swift b/submodules/TelegramUIPreferences/Sources/JerkgramMusicPlayer.swift
+index aac62cf3..5f9907ba 100644
+--- a/submodules/TelegramUIPreferences/Sources/JerkgramMusicPlayer.swift
++++ b/submodules/TelegramUIPreferences/Sources/JerkgramMusicPlayer.swift
+@@ -24,7 +24,7 @@ public enum JerkgramMusicPlayer {
+     }
+ 
+     public static func heading(russian: Bool) -> String {
+-        russian ? "Музыкальный плеер Jerkgram" : "Jerkgram Music Player"
++        russian ? "Музыкальный плеер Kage" : "Kage Music Player"
+     }
+ }
+ 

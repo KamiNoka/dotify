@@ -1,7 +1,7 @@
-name: Build modified Jerkgram
+name: Build Kage
 on:
   push:
-    branches: [jerkgram-ipa-build]
+    branches: [kage-ios-local]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch pinned Jerkgram source and apply feature patch
+      - name: Fetch pinned upstream source and apply feature patch
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
@@ -25,10 +25,11 @@ jobs:
           test "$(git rev-parse HEAD)" = b48b6de737316025130c4fe01a4cd2ce28c26794
           git apply --check ../jerkgram-features.patch
           git apply ../jerkgram-features.patch
+          python3 ../prepare.py
           python3 - <<'PY'
           import re, subprocess
           from pathlib import Path
-          patch = Path('../jerkgram-features.patch').read_text()
+          patch = Path('../jerkgram-features.patch').read_text() + Path('../kage.patch').read_text()
           paths = re.findall(r'^diff --git a/(.+?\.swift) b/', patch, re.M)
           for path in paths:
               subprocess.run(['xcrun', 'swiftc', '-frontend', '-parse', path], check=True)
@@ -85,14 +86,15 @@ jobs:
             --configurationPath="$RUNNER_TEMP/jerkgram-build.json" \
             --xcodeManagedCodesigning \
             --configuration=debug_arm64 \
-            --buildNumber=244
+            --buildNumber=245
           output="$RUNNER_TEMP/jerkgram-ipa"
           mkdir -p "$output"
           unzip -tq bazel-bin/Telegram/Telegram.ipa
+          python3 ../package.py bazel-bin/Telegram/Telegram.ipa --verify
           shasum -a 256 bazel-bin/Telegram/Telegram.ipa
-          cp bazel-bin/Telegram/Telegram.ipa "$output/Jerkgram-Privacy-unconfigured.ipa"
+          cp bazel-bin/Telegram/Telegram.ipa "$output/Kage-245-unconfigured.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: Jerkgram-Privacy-package
-          path: ${{ runner.temp }}/jerkgram-ipa/Jerkgram-Privacy-unconfigured.ipa
+          name: Kage-245-package
+          path: ${{ runner.temp }}/jerkgram-ipa/Kage-245-unconfigured.ipa
           if-no-files-found: error
