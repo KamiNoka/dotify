@@ -61,8 +61,15 @@ jobs:
           source = path.read_text()
           start = '    bazel_command_line.set_configuration(arguments.configuration)\n'
           assert source.count(start) >= 1
-          source = source.replace(start, start + '    bazel_command_line.set_disable_provisioning_profiles()\n', 1)
+          source = source.replace(start, start + '''    bazel_command_line.set_disable_provisioning_profiles()
+              bazel_command_line.common_args.append('--features=disable_legacy_signing')
+          ''', 1)
           path.write_text(source)
+          rules = Path('build-system/bazel-rules/rules_apple/apple/internal/partials/provisioning_profile.bzl')
+          source = rules.read_text()
+          start = source.index('    if not profile_artifact:\n')
+          end = source.index('    # Create intermediate file', start)
+          rules.write_text(source[:start] + '    if not profile_artifact:\n        return struct(bundle_files = [])\n\n' + source[end:])
           PY
           python3 build-system/Make/Make.py build \
             --configurationPath="$RUNNER_TEMP/jerkgram-build.json" \
