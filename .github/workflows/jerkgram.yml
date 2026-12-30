@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 210
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     steps:
@@ -39,24 +39,14 @@ jobs:
         run: git submodule update --init --recursive --depth 1 --jobs 6
       - name: Build ARM64 iPhone IPA
         working-directory: Jerkgram
-        env:
-          TG_APP_ID: ${{ secrets.TG_APP_ID }}
-          TG_APP_HASH: ${{ secrets.TG_APP_HASH }}
         run: |
           python3 - <<'PY'
-          import json, os, re
+          import json, os
           from pathlib import Path
-          api_id = os.environ.get('TG_APP_ID', '')
-          api_hash = os.environ.get('TG_APP_HASH', '')
-          if api_id or api_hash:
-              if not re.fullmatch(r'[0-9]{1,10}', api_id) or not 1 <= int(api_id) <= 2147483647:
-                  raise SystemExit('Set TG_APP_ID to a valid Telegram application ID.')
-              if not re.fullmatch(r'[a-fA-F0-9]{32}', api_hash):
-                  raise SystemExit('Set TG_APP_HASH to a valid Telegram application hash.')
           configuration = dict(
               bundle_id='app.kaminoka.jerkgram.privacy',
-              api_id=api_id or '999999999',
-              api_hash=api_hash or '0' * 32,
+              api_id='999999999',
+              api_hash='0' * 32,
               team_id='0000000000',
               is_internal_build='false',
               is_appstore_build='false',
@@ -72,9 +62,19 @@ jobs:
           start = '    bazel_command_line.set_configuration(arguments.configuration)\n'
           assert source.count(start) >= 1
           source = source.replace(start, start + '''    bazel_command_line.set_disable_provisioning_profiles()
-              bazel_command_line.common_args.append('--features=disable_legacy_signing')
+              bazel_command_line.common_args += ['--features=disable_legacy_signing', '--define=jerkgram_alpha_packaged_configuration=1']
           ''', 1)
           path.write_text(source)
+          config = Path('submodules/BuildConfig/Sources/BuildConfig.m')
+          source = config.read_text()
+          anchor = '        id packagedHash ='
+          assert source.count(anchor) == 1
+          source = source.replace(anchor, """        id packagedId = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"JerkgramTelegramAPIId"];
+                  if ([packagedId isKindOfClass:[NSNumber class]] && [packagedId longLongValue] > 0 && [packagedId longLongValue] <= INT32_MAX) {
+                      _apiId = [packagedId intValue];
+                  }
+          """ + anchor)
+          config.write_text(source)
           rules = Path('build-system/bazel-rules/rules_apple/apple/internal/partials/provisioning_profile.bzl')
           source = rules.read_text()
           start = source.index('    if not profile_artifact:\n')
@@ -90,16 +90,9 @@ jobs:
           mkdir -p "$output"
           unzip -tq bazel-bin/Telegram/Telegram.ipa
           shasum -a 256 bazel-bin/Telegram/Telegram.ipa
-          if [[ -n "$TG_APP_ID" && -n "$TG_APP_HASH" ]]; then
-            "$(brew --prefix openssl@3)/bin/openssl" cms \
-              -encrypt -binary -aes-256-gcm -outform DER \
-              -in bazel-bin/Telegram/Telegram.ipa \
-              -out "$output/Jerkgram-Privacy.ipa.cms" ../ipa-recipient.pem
-          else
-            cp bazel-bin/Telegram/Telegram.ipa "$output/Jerkgram-Privacy-compile-test.ipa"
-          fi
+          cp bazel-bin/Telegram/Telegram.ipa "$output/Jerkgram-Privacy-unconfigured.ipa"
       - uses: actions/upload-artifact@v4
         with:
           name: Jerkgram-Privacy-package
-          path: ${{ runner.temp }}/jerkgram-ipa/*
+          path: ${{ runner.temp }}/jerkgram-ipa/Jerkgram-Privacy-unconfigured.ipa
           if-no-files-found: error
