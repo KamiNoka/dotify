@@ -17,6 +17,7 @@ if CommandLine.arguments.count==1 {
  skin.tint=1
  skin.background=Data([1,2])
  skin.frame=3
+ skin.effect=2
  UserDefaults.standard.set(try! PropertyListEncoder().encode(skin),forKey:profileKey)
  skin.frame=2
  UserDefaults.standard.set(try! PropertyListEncoder().encode(skin),forKey:KageSkin.key(1,nil))
@@ -28,7 +29,11 @@ if CommandLine.arguments.count==1 {
  KageText.write(nil,key)
  UserDefaults.standard.removeObject(forKey:profileKey)
  precondition(KageSkin.read(1,2).frame==2)
- UserDefaults.standard.removeObject(forKey:KageSkin.key(1,nil))
+ precondition(KageSkin.read(1,2).effect==2)
+ UserDefaults.standard.set(try! PropertyListEncoder().encode(KageSkin.read(1,2)),forKey:KageSkin.key(11,nil))
+ KageSkin.resetHeaders(1)
+ precondition(KageSkin.read(11,2).effect==2)
+ KageSkin.resetHeaders(11)
  precondition(KageText.read(key)==nil && KageSkin.read(1,2).background==nil)
  print("restart, isolation and reset OK")
 }

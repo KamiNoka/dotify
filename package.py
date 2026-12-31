@@ -6,7 +6,7 @@ def check(z):
     assert z.testzip() is None
     key, = [n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info.plist',n)]
     p = plistlib.loads(z.read(key))
-    assert p['CFBundleDisplayName']=='Kage' and str(p['CFBundleVersion'])=='247'
+    assert p['CFBundleDisplayName']=='Kagegram' and str(p['CFBundleVersion'])=='248'
     assert p['CFBundleIdentifier']=='app.kaminoka.jerkgram.privacy'
     assert p['CFBundleIcons']['CFBundlePrimaryIcon']['CFBundleIconName']=='KagePrimary'
     for family in ['CFBundleIcons','CFBundleIcons~ipad']:
@@ -34,7 +34,7 @@ if __name__=='__main__':
         p.update(JerkgramTelegramAPIId=int(app),JerkgramTelegramAPIHash=secret)
         os.umask(0o077)
         with tempfile.TemporaryDirectory() as d:
-            ipa=Path(d)/'Kage-247.ipa'
+            ipa=Path(d)/'Kagegram-248.ipa'
             with zipfile.ZipFile(ipa,'w') as dst:
                 for i in src.infolist():
                     if i.filename==key: dst.writestr(i,plistlib.dumps(p,fmt=plistlib.FMT_BINARY))
@@ -42,5 +42,5 @@ if __name__=='__main__':
                         import copy
                         with src.open(i) as a,dst.open(copy.copy(i),'w') as b: shutil.copyfileobj(a,b)
             with zipfile.ZipFile(ipa) as z: assert check(z)[1]==p
-            with zipfile.ZipFile('Kage-247.zip','x') as out: out.write(ipa,ipa.name)
-            with zipfile.ZipFile('Kage-247.zip') as out: assert out.testzip() is None
+            with zipfile.ZipFile('Kagegram-248.zip','x') as out: out.write(ipa,ipa.name)
+            with zipfile.ZipFile('Kagegram-248.zip') as out: assert out.testzip() is None

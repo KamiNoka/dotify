@@ -1,5 +1,5 @@
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index 7d13c484..3255c52e 100644
+index 7d13c484..48e7e2f2 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
 @@ -329,14 +329,16 @@ filegroup(
@@ -51,7 +51,7 @@ index 7d13c484..3255c52e 100644
      """
      <key>CFBundleDisplayName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      """
  )
  
@@ -60,7 +60,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.Share</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -69,7 +69,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.NotificationContent</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -78,7 +78,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.Widget</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -87,7 +87,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.SiriIntents</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -96,7 +96,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.BroadcastUpload</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -105,7 +105,7 @@ index 7d13c484..3255c52e 100644
      <string>{telegram_bundle_id}.NotificationService</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
@@ -114,12 +114,12 @@ index 7d13c484..3255c52e 100644
      <string>en</string>
      <key>CFBundleDisplayName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}</string>
      <key>CFBundleName</key>
 -    <string>Telegram</string>
-+    <string>Kage</string>
++    <string>Kagegram</string>
      <key>CFBundlePackageType</key>
      <string>APPL</string>
      <key>JerkgramReleaseMetadataVersion</key>
@@ -133,7 +133,7 @@ index 7d13c484..3255c52e 100644
          ":{}".format(name) for name in alternate_icon_folders
      ],
 diff --git a/Telegram/WidgetKitWidget/TodayViewController.swift b/Telegram/WidgetKitWidget/TodayViewController.swift
-index d8932f3a..247affad 100644
+index d8932f3a..8bbdd436 100644
 --- a/Telegram/WidgetKitWidget/TodayViewController.swift
 +++ b/Telegram/WidgetKitWidget/TodayViewController.swift
 @@ -310,7 +310,7 @@ private struct StorageUnavailableView: View {
@@ -141,7 +141,7 @@ index d8932f3a..247affad 100644
              Image(systemName: "exclamationmark.triangle")
                  .accessibilityHidden(true)
 -            Text("Jerkgram")
-+            Text("Kage")
++            Text("Kagegram")
                  .font(.headline)
              Text(verbatim: StorageUnavailableText.message(language: self.locale.identifier))
                  .font(.caption)
@@ -196,7 +196,7 @@ index b925734a..01d69516 100644
                      "Lyrics are saved on this device. " +
                      "Automatic results may update. " +
 diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
-index b842c960..a3f0465f 100644
+index b842c960..23b7650a 100644
 --- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
 +++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutController.swift
 @@ -100,8 +100,8 @@ func jerkgramAboutController(context: AccountContext) -> JerkgramPageController
@@ -205,13 +205,13 @@ index b842c960..a3f0465f 100644
          var entries: [ProjectEntry] = []
 -        entries.append(ProjectEntry(stableId: 0, section: 0, title: "Jerkgram", detail: strings.releaseDetails(.current), content: .identity))
 -        entries.append(ProjectEntry(stableId: 1, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Канал Jerkgram" : "Jerkgram Channel", detail: "", content: .destination(.channel)))
-+        entries.append(ProjectEntry(stableId: 0, section: 0, title: "Kage", detail: strings.releaseDetails(.current), content: .identity))
++        entries.append(ProjectEntry(stableId: 0, section: 0, title: "Kagegram", detail: strings.releaseDetails(.current), content: .identity))
 +        entries.append(ProjectEntry(stableId: 1, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Канал исходного проекта" : "Upstream Channel", detail: "", content: .destination(.channel)))
          entries.append(ProjectEntry(stableId: 2, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Сообщество" : "Community", detail: "", content: .destination(.community)))
          entries.append(ProjectEntry(stableId: 3, section: 0, title: "GitHub", detail: "", content: .destination(.repository)))
          entries.append(ProjectEntry(stableId: 4, section: 0, title: copy.languageCode.hasPrefix("ru") ? "Поддержать проект" : "Support the Project", detail: "", content: .destination(.support)))
 diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
-index 31d382f9..796a5846 100644
+index 31d382f9..5cacafb0 100644
 --- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
 +++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramAboutSettingsHeaderItem.swift
 @@ -83,7 +83,7 @@ private final class JerkgramAboutSettingsHeaderItemNode: ListViewItemNode {
@@ -219,7 +219,7 @@ index 31d382f9..796a5846 100644
              let details = item.details
              let width = max(1.0, params.width - params.leftInset - params.rightInset - 64.0)
 -            let (title, applyTitle) = makeTitle(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "Jerkgram", font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(20.0)), textColor: item.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
-+            let (title, applyTitle) = makeTitle(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "Kage", font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(20.0)), textColor: item.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
++            let (title, applyTitle) = makeTitle(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "Kagegram", font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(20.0)), textColor: item.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
              let (text, applyText) = makeDetails(TextNodeLayoutArguments(attributedString: NSAttributedString(string: details, font: UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: Font.regular(15.0)), textColor: item.theme.list.freeTextColor), backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: .zero))
              // RecentSessions uses a 128pt illustration with text beginning at 132pt.
              let titleY: CGFloat = 132.0
@@ -228,7 +228,7 @@ index 31d382f9..796a5846 100644
                  self.titleNode.frame = CGRect(x: floor(center - title.size.width / 2.0), y: titleY, width: title.size.width, height: title.size.height)
                  self.detailsNode.frame = CGRect(x: floor(center - text.size.width / 2.0), y: textY, width: text.size.width, height: text.size.height)
 -                self.titleNode.accessibilityLabel = "Jerkgram"
-+                self.titleNode.accessibilityLabel = "Kage"
++                self.titleNode.accessibilityLabel = "Kagegram"
                  self.detailsNode.isAccessibilityElement = !details.isEmpty
                  self.detailsNode.accessibilityLabel = details
              })
@@ -300,10 +300,10 @@ index 3ff5938f..d1963037 100644
      var textSending: String { self.russian ? "Отправка текста" : "Text Sending" }
 diff --git a/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift b/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift
 new file mode 100644
-index 00000000..79c0c2fc
+index 00000000..64259a44
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,173 @@
 +import UIKit
 +import PhotosUI
 +import ImageIO
@@ -318,6 +318,16 @@ index 00000000..79c0c2fc
 +    public var frame: Int?
 +    public var position: Int?
 +    public var direction: Int?
++    public var effect: Int?
++    static func resetHeaders(_ account: Int64) {
++        let defaults = UserDefaults.standard
++        let prefix = "kage.profile." + String(account) + "."
++        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
++            let suffix = String(key.dropFirst(prefix.count))
++            if suffix == "default" || Int64(suffix) != nil { defaults.removeObject(forKey: key) }
++        }
++        NotificationCenter.default.post(name: changed, object: nil)
++    }
 +    public var accent: Int?
 +    public init() {}
 +    public static let changed = Notification.Name("Kage.Skin.changed")
@@ -354,6 +364,7 @@ index 00000000..79c0c2fc
 +    var profile = KageSkin()
 +    var single = false
 +    var finish: ((KageSkin?) -> Void)?
++    private let effect = UISegmentedControl(items: ["Нет", "Свет", "Тень"])
 +    private let ring = UISegmentedControl(items: ["Нет", "Круг", "Скругление", "Пунктир"])
 +    private let placement = UISegmentedControl(items: ["Верх", "Центр", "Низ"])
 +    private let gradient = UISegmentedControl(items: ["Ровный", "Вниз", "По диагонали"])
@@ -393,12 +404,19 @@ index 00000000..79c0c2fc
 +        label.numberOfLines = 0
 +        label.font = .preferredFont(forTextStyle: .title2)
 +        stack.addArrangedSubview(label)
-+        for (title, segment, value) in [("Оттенок фона", tint, profile.tint), ("Градиент", gradient, profile.direction ?? 0), ("Положение изображения", placement, profile.position ?? 1), ("Акцент", accent, profile.accent ?? 0), ("Рамка аватара", ring, profile.frame ?? 0), ("Шрифт имени", style, profile.style)] {
++        for (title, segment, value) in [("Оттенок фона", tint, profile.tint), ("Градиент", gradient, profile.direction ?? 0), ("Положение изображения", placement, profile.position ?? 1), ("Акцент", accent, profile.accent ?? 0), ("Рамка аватара", ring, profile.frame ?? 0), ("Шрифт имени", style, profile.style), ("Эффект рамки", effect, profile.effect ?? 0)] {
 +            let caption = UILabel()
 +            caption.text = title
 +            caption.font = .preferredFont(forTextStyle: .subheadline)
 +            caption.textColor = .secondaryLabel
-+            stack.addArrangedSubview(caption)
++            let undo = UIButton(type: .system)
++            undo.setTitle("Сбросить", for: .normal)
++            undo.accessibilityLabel = "Сбросить • " + title
++            let initial = segment === placement ? 1 : 0
++            undo.addAction(UIAction { [weak segment] _ in segment?.selectedSegmentIndex = initial }, for: .touchUpInside)
++            let row = UIStackView(arrangedSubviews: [caption, undo])
++            row.alignment = .center
++            stack.addArrangedSubview(row)
 +            segment.selectedSegmentIndex = (0..<segment.numberOfSegments).contains(value) ? value : 0
 +            segment.accessibilityLabel = title
 +            stack.addArrangedSubview(segment)
@@ -411,13 +429,14 @@ index 00000000..79c0c2fc
 +            stack.addArrangedSubview(button)
 +        }
 +        reset.tintColor = .systemRed
-+        view.tintColor = .systemPurple
++        view.tintColor = .systemBlue
 +    }
 +    @objc private func close() { progress?.cancel(); dismiss(animated: true) }
 +    @objc private func restore() { finish?(nil); close() }
 +    @objc private func commit() {
 +        profile.position = placement.selectedSegmentIndex
 +        profile.direction = gradient.selectedSegmentIndex
++        profile.effect = effect.selectedSegmentIndex
 +        profile.frame = ring.selectedSegmentIndex
 +        profile.accent = accent.selectedSegmentIndex
 +        profile.tint = tint.selectedSegmentIndex
@@ -511,7 +530,7 @@ index 51d7acc8..195d370a 100644
              TextAlertAction(type: .genericAction, title: self.data.strings.Common_Cancel, action: {}),
              TextAlertAction(type: .defaultAction, title: self.ru ? "Копировать код" : "Copy code", action: { [weak self] in
 diff --git a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
-index ec084aa5..d6f9d8f7 100644
+index ec084aa5..39dfbd50 100644
 --- a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
 +++ b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
 @@ -473,26 +473,18 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
@@ -539,22 +558,148 @@ index ec084aa5..d6f9d8f7 100644
 -                                case "JerkGramOliveSolid":
 -                                    name = "Olive Solid"
 +                                case "KagePrimary":
-+                                    name = "Kage"
-+                                case "Kage01": name = "01 Eclipse"
-+                                case "Kage02": name = "02 Fold"
-+                                case "Kage03": name = "03 Signal"
-+                                case "Kage04": name = "04 Bloom"
-+                                case "Kage05": name = "05 Ink"
-+                                case "Kage06": name = "06 Portal"
-+                                case "Kage07": name = "07 Orbit"
-+                                case "Kage08": name = "08 Ghost"
-+                                case "Kage09": name = "09 Rush"
-+                                case "Kage10": name = "10 Echo"
++                                    name = "G3"
++                                case "Kage01": name = "G1"
++                                case "Kage02": name = "G2"
++                                case "Kage03": name = "Eclipse"
++                                case "Kage04": name = "Fold"
++                                case "Kage05": name = "Bloom"
++                                case "Kage06": name = "Portal"
++                                case "Kage07": name = "Orbit"
++                                case "Kage08": name = "Rush"
++                                case "Kage09": name = "Echo"
++                                case "Kage10": name = "Ink"
                                  case "BlueIcon":
                                      name = item.strings.Appearance_AppIconDefault
                                  case "BlackIcon":
+diff --git a/submodules/SettingsUI/Sources/Themes/ThemeSettingsController.swift b/submodules/SettingsUI/Sources/Themes/ThemeSettingsController.swift
+index 802ecac2..6a522af5 100644
+--- a/submodules/SettingsUI/Sources/Themes/ThemeSettingsController.swift
++++ b/submodules/SettingsUI/Sources/Themes/ThemeSettingsController.swift
+@@ -27,6 +27,7 @@ import DeviceModel
+ 
+ private final class ThemeSettingsControllerArguments {
+     let context: AccountContext
++    var kageAction: (Int32) -> Void = { _ in }
+     let selectTheme: (PresentationThemeReference) -> Void
+     let openThemeSettings: () -> Void
+     let openWallpaperSettings: () -> Void
+@@ -134,6 +135,7 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
+     case bubbleMode(PresentationTheme, String, Bool)
+     case autoNight(PresentationTheme, String, Bool, Bool)
+     case autoNightTheme(PresentationTheme, String, String)
++    case kage(Int32, String)
+     case textSize(PresentationTheme, String, String)
+     case bubbleSettings(PresentationTheme, String, String)
+     case iconHeader(PresentationTheme, String)
+@@ -157,13 +159,14 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
+                 return ThemeSettingsControllerSection.icon.rawValue
+             case .powerSaving, .stickersAndEmoji:
+                 return ThemeSettingsControllerSection.message.rawValue
+-            case .otherHeader, .sendWithCmdEnter, .showNextMediaOnTap, .showNextMediaOnTapInfo:
++            case .kage, .otherHeader, .sendWithCmdEnter, .showNextMediaOnTap, .showNextMediaOnTapInfo:
+                 return ThemeSettingsControllerSection.other.rawValue
+         }
+     }
+     
+     var stableId: Int32 {
+         switch self {
++        case let .kage(index, _): return 19 + index
+         case .themeListHeader:
+             return 0
+         case .chatPreview:
+@@ -207,6 +210,9 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
+     
+     static func ==(lhs: ThemeSettingsControllerEntry, rhs: ThemeSettingsControllerEntry) -> Bool {
+         switch lhs {
++            case let .kage(i, title):
++                if case let .kage(j, label) = rhs { return i == j && title == label }
++                return false
+             case let .chatPreview(lhsTheme, lhsWallpaper, lhsFontSize, lhsChatBubbleCorners, lhsStrings, lhsTimeFormat, lhsNameOrder, lhsItems):
+                 if case let .chatPreview(rhsTheme, rhsWallpaper, rhsFontSize, rhsChatBubbleCorners, rhsStrings, rhsTimeFormat, rhsNameOrder, rhsItems) = rhs, lhsTheme === rhsTheme, lhsWallpaper == rhsWallpaper, lhsFontSize == rhsFontSize, lhsChatBubbleCorners == rhsChatBubbleCorners, lhsStrings === rhsStrings, lhsTimeFormat == rhsTimeFormat, lhsNameOrder == rhsNameOrder, lhsItems == rhsItems {
+                     return true
+@@ -375,6 +381,10 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
+                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: nil, title: text, label: value, labelStyle: .text, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: {
+                     arguments.openAutoNightTheme()
+                 })
++            case let .kage(index, title):
++                return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: nil, title: title, label: "", labelStyle: .text, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: {
++                    arguments.kageAction(index)
++                })
+             case let .textSize(_, text, value):
+                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: nil, title: text, label: value, labelStyle: .text, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: {
+                     arguments.openTextSize()
+@@ -519,6 +529,9 @@ private func themeSettingsControllerEntries(
+     entries.append(.showNextMediaOnTap(presentationData.theme, strings.Appearance_ShowNextMediaOnTap, mediaSettings.showNextMediaOnTap))
+     entries.append(.showNextMediaOnTapInfo(presentationData.theme, strings.Appearance_ShowNextMediaOnTapInfo))
+     
++    let ru = strings.baseLanguageCode.hasPrefix("ru")
++    entries.append(.kage(0, ru ? "Шапки профилей" : "Profile headers"))
++    entries.append(.kage(1, ru ? "Сбросить оформление…" : "Reset appearance…"))
+     return entries
+ }
+ 
+@@ -1117,6 +1130,49 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
+         })
+     })
+ 
++    arguments.kageAction = { index in
++        if index == 0 {
++            bindings.presentNativeController(kageAppearance(context: context))
++            return
++        }
++        let ru = context.sharedContext.currentPresentationData.with { $0.strings.baseLanguageCode.hasPrefix("ru") }
++        let menu = UIAlertController(title: ru ? "Сбросить оформление?" : "Reset appearance?", message: ru ? "Тема и иконка общие для приложения. Шапки будут сброшены только для этого аккаунта, включая отдельные профили." : "Themes and icons are shared. All header overrides for this account only will be reset if selected.", preferredStyle: .alert)
++        let labels = ru ? ["Тема и ночной режим", "Акценты", "Фоны чатов", "Размер текста", "Пузыри сообщений", "Шапки профилей", "Иконка", "Всё оформление"] : ["Theme and night mode", "Accents", "Chat wallpapers", "Text size", "Message bubbles", "Profile headers", "App icon", "All appearance settings"]
++        for (i, label) in labels.enumerated() {
++            menu.addAction(UIAlertAction(title: label, style: i == 7 ? .destructive : .default) { _ in
++                if i == 5 || i == 7 { KageSkin.resetHeaders(context.account.peerId.toInt64()) }
++                if i == 6 || i == 7 {
++                    if bindings.getAlternateIconName() != nil {
++                        iconSelection.select(nil)
++                    }
++                }
++                if i == 5 || i == 6 { return }
++                let _ = updatePresentationThemeSettingsInteractively(accountManager: context.sharedContext.accountManager, { original in
++                    var settings = original
++                    let base = PresentationThemeSettings.defaultSettings
++                    switch i {
++                    case 0:
++                        settings.theme = base.theme
++                        settings.themePreferredBaseTheme = base.themePreferredBaseTheme
++                        settings.automaticThemeSwitchSetting = base.automaticThemeSwitchSetting
++                    case 1: settings.themeSpecificAccentColors = base.themeSpecificAccentColors
++                    case 2: settings.themeSpecificChatWallpapers = base.themeSpecificChatWallpapers
++                    case 3:
++                        settings.fontSize = base.fontSize
++                        settings.listsFontSize = base.listsFontSize
++                        settings.useSystemFont = base.useSystemFont
++                    case 4: settings.chatBubbleSettings = base.chatBubbleSettings
++                    case 7: return base
++                    default: break
++                    }
++                    return settings
++                }).start()
++            })
++        }
++        menu.addAction(UIAlertAction(title: ru ? "Отмена" : "Cancel", style: .cancel))
++        bindings.presentNativeController(menu)
++    }
++
+     let previousBubbleMode = Atomic<Bool?>(value: nil)
+     
+     let signal = combineLatest(
+@@ -1188,7 +1244,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
+         let bubbleModeChanged = previousBubbleMode.swap(bubbleMode).flatMap { $0 != bubbleMode } ?? false
+         let showsBubbleModeSwitch = showsBubbleFreeModeSetting(isBubbleFreeModeAvailable: isBubbleFreeModeAvailable(appConfiguration: context.currentAppConfiguration.with { $0 }), isInUse: !bubbleMode)
+         
+-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.Appearance_Title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Оформление Kage" : "Kage Appearance"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: themeSettingsControllerEntries(presentationData: presentationData, presentationThemeSettings: settings, chatSettings: chatSettings, mediaSettings: mediaSettings, themeReference: themeReference, availableThemes: availableThemes, availableAppIcons: availableAppIcons.0, currentAppIconName: currentAppIconName, isPremium: isPremium || availableAppIcons.1, chatThemes: chatThemes, animatedEmojiStickers: animatedEmojiStickers, accountPeer: accountPeer, nameColors: context.peerNameColors, showsBubbleModeSwitch: showsBubbleModeSwitch), style: .blocks, ensureVisibleItemTag: focusOnItemTag, animateChanges: bubbleModeChanged)
+         
+         return (controllerState, (listState, arguments))
 diff --git a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift b/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
-index 6dbc0049..e4aeac48 100644
+index 6dbc0049..fd167348 100644
 --- a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
 +++ b/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
 @@ -322,7 +322,7 @@ public struct JerkgramStrings {
@@ -562,7 +707,7 @@ index 6dbc0049..e4aeac48 100644
  
      private static let english: [JerkgramStringKey: String] = [
 -        .settingsTitle: "Jerkgram",
-+        .settingsTitle: "Kage",
++        .settingsTitle: "Kagegram",
          .basicFunctions: "Basic Functions",
          .ghostMode: "Ghost Mode",
          .messages: "Messages",
@@ -622,7 +767,7 @@ index 6dbc0049..e4aeac48 100644
  
      private static let russian: [JerkgramStringKey: String] = [
 -        .settingsTitle: "Jerkgram",
-+        .settingsTitle: "Kage",
++        .settingsTitle: "Kagegram",
          .basicFunctions: "Основные функции",
          .ghostMode: "Режим призрака",
          .messages: "Сообщения",
@@ -827,10 +972,10 @@ index 6260fe9b..7bf2d676 100644
                                  itemApply?.setInvertOffsetDirection()
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
 new file mode 100644
-index 00000000..5622b5f1
+index 00000000..cd97f49c
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,99 @@
 +import UIKit
 +import SettingsUI
 +
@@ -872,6 +1017,11 @@ index 00000000..5622b5f1
 +        shade.colors = [first.withAlphaComponent(gradient ? 0.50 : (value.tint == 0 ? 0 : 0.26)).cgColor, second.cgColor]
 +        ring = value.frame ?? 0
 +        border.strokeColor = accent.cgColor
++        let effect = value.effect ?? 0
++        border.shadowOpacity = effect == 0 ? 0 : 0.72
++        border.shadowColor = (effect == 1 ? accent : UIColor.black).cgColor
++        border.shadowOffset = CGSize(width: 0, height: effect == 2 ? 3 : 0)
++        border.shadowRadius = effect == 1 ? 6 : 3
 +        border.lineDashPattern = ring == 3 ? [5, 5] : nil
 +        border.path = nil
 +        enabled = value.background != nil || value.tint != 0 || gradient
@@ -918,6 +1068,9 @@ index 00000000..5622b5f1
 +        if border.bounds.size != rect.size || border.path == nil {
 +            border.bounds = CGRect(origin: .zero, size: rect.size)
 +            border.path = UIBezierPath(roundedRect: border.bounds, cornerRadius: rect.width * (ring == 2 ? 0.28 : 0.5)).cgPath
++        }
++        if border.shadowOpacity > 0 {
++            border.shadowPath = border.path?.copy(strokingWithWidth: border.lineWidth, lineCap: .round, lineJoin: .round, miterLimit: 1)
 +        }
 +        border.position = CGPoint(x: rect.midX, y: rect.midY)
 +    }
@@ -1001,6 +1154,32 @@ index 9d9bf79f..12540301 100644
                  if let profile = strongSelf.controller, let export = PeerInfoChatMenus.exportItem(profile: profile, context: strongSelf.context, peerId: strongSelf.peerId) {
                      items.append(export)
                  }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index ae05d46e..ae6c9496 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -290,7 +290,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_ChatSettings, icon: PresentationResourcesSettings.dataAndStorage, action: {
+         interaction.openSettings(.dataAndStorage)
+     }))
+-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 3, text: presentationData.strings.Settings_Appearance, icon: PresentationResourcesSettings.appearance, action: {
++    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 3, text: presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Оформление Kage" : "Kage Appearance", icon: PresentationResourcesSettings.appearance, action: {
+         interaction.openSettings(.appearance)
+     }))
+     
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
+index 95f43024..a3c3a4d7 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Settings/SettingsRowViews.swift
+@@ -219,7 +219,7 @@ enum SettingsRowBuilder {
+                 case .dataAndStorage:
+                     cardRows.append(disclosure("dataAndStorage", icon: PresentationResourcesSettings.dataAndStorage, title: strings.Settings_ChatSettings, destination: .dataAndStorage))
+                 case .appearance:
+-                    cardRows.append(disclosure("appearance", icon: PresentationResourcesSettings.appearance, title: strings.Settings_Appearance, destination: .appearance))
++                    cardRows.append(disclosure("appearance", icon: PresentationResourcesSettings.appearance, title: strings.baseLanguageCode.hasPrefix("ru") ? "Оформление Kage" : "Kage Appearance", destination: .appearance))
+                 case let .powerSaving(isOn):
+                     cardRows.append(disclosure("powerSaving", icon: PresentationResourcesSettings.powerSaving, title: strings.Settings_PowerSaving, value: .text(isOn ? strings.Settings_PowerSavingOn : strings.Settings_PowerSavingOff), destination: .powerSaving))
+                 case .language:
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
 index c47be628..5b0f4e82 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift

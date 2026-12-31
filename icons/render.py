@@ -15,21 +15,24 @@ art=[
 ('Rush','1e2827','080f14','deff65','45efac','<path d="M29 22H47L38 46L69 22H91L52 51L73 78H51L35 55L27 78H10Z"/><path d="M14 26H24L18 43H8Z" opacity=".5"/>'),
 ('Echo','252730','050609','fff','8e96ab','<path d="M15 46C15 7 85 7 85 46Q85 76 47 76L23 89L27 69Q15 62 15 46"/><path d="M29 46Q50 16 71 46Q50 76 29 46" fill="#17191f"/><circle cx="50" cy="46" r="8"/>')
 ]
+art=[('G1',*art[0][1:]),('G2',*art[1][1:]),*[(art[i][0],'250709','030304','ff4932','be0014',art[i][-1]) for i in (0,1,3,5,6,8,9)],art[4]]
 sheet=Image.new('RGB',(1100,830),'#14141c')
 d=ImageDraw.Draw(sheet)
 def font(n):return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',n)
-d.text((44,32),'KAGE   /   247',font=font(35),fill='#f4eeff')
+d.text((44,32),'KAGEGRAM   /   G3',font=font(35),fill='#f4eeff')
 for i,(name,b,c,a,e,shape) in enumerate(art):
  svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><defs><linearGradient id="a" x2="0%" y2="100%"><stop stop-color="#{a}"/><stop offset="1" stop-color="#{e}"/></linearGradient><linearGradient id="b" x2="40%" y2="100%"><stop stop-color="#{b}"/><stop offset="1" stop-color="#{c}"/></linearGradient></defs><rect width="100" height="100" fill="url(#b)"/><g fill="url(#a)">{shape}</g></svg>'
  path=out/f'Kage{i+1:02}.png'
- cairosvg.svg2png(bytestring=svg.encode(),write_to=str(path))
- im=Image.open(path).convert('RGB'); im.save(path)
+ if i<2: path.write_bytes((out/f'G{i+1}.png').read_bytes())
+ else: cairosvg.svg2png(bytestring=svg.encode(),write_to=str(path))
+ im=Image.open(path).convert('RGB')
+ if i>=2: im.save(path)
  x=44+i%5*207;y=120+i//5*275
  mask=Image.new('L',(164,164));ImageDraw.Draw(mask).rounded_rectangle((0,0,163,163),38,fill=255)
  sheet.paste(im.resize((164,164),Image.Resampling.LANCZOS),(x,y),mask)
  d.text((x,y+184),f'{i+1:02}   {name}',font=font(20),fill='#edeaff')
  sheet.paste(im.resize((64,64),Image.Resampling.LANCZOS),(44+i*104,695),mask.resize((64,64)))
-sheet.save(out/'Kage-247.png')
+sheet.save(out/'Kagegram-248.png')
 for n in range(1,11):
  key=f'Kage{n:02}'
  folder=out/(key+'.alticon')

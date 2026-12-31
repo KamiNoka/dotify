@@ -1,4 +1,4 @@
-name: Build Kage
+name: Build Kagegram
 on:
   push:
     branches: [kage-ios-local]
@@ -44,6 +44,7 @@ jobs:
           "$RUNNER_TEMP/KageStorageTest" restart
           cd ..
           python3 tests/package_fixture.py
+          python3 tests/appearance.py
       - name: Check out pinned dependencies
         working-directory: Jerkgram
         run: git submodule update --init --recursive --depth 1 --jobs 6
@@ -95,15 +96,15 @@ jobs:
             --configurationPath="$RUNNER_TEMP/jerkgram-build.json" \
             --xcodeManagedCodesigning \
             --configuration=debug_arm64 \
-            --buildNumber=247
+            --buildNumber=248
           output="$RUNNER_TEMP/jerkgram-ipa"
           mkdir -p "$output"
           unzip -tq bazel-bin/Telegram/Telegram.ipa
           python3 ../package.py bazel-bin/Telegram/Telegram.ipa --verify
           shasum -a 256 bazel-bin/Telegram/Telegram.ipa
-          cp bazel-bin/Telegram/Telegram.ipa "$output/Kage-247-unconfigured.ipa"
+          cp bazel-bin/Telegram/Telegram.ipa "$output/Kagegram-248-unconfigured.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: Kage-247-package
-          path: ${{ runner.temp }}/jerkgram-ipa/Kage-247-unconfigured.ipa
+          name: Kagegram-248-package
+          path: ${{ runner.temp }}/jerkgram-ipa/Kagegram-248-unconfigured.ipa
           if-no-files-found: error
