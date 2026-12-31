@@ -17,3 +17,6 @@ shutil.copyfile(base/'Kage.png',icon/'Assets/Kage.png')
 shutil.copyfile(base/'Kage.png',root/'JerkgramGlassUIPreviews/JerkgramGlassRevealPreview.png')
 icon.rename(root/'KagePrimary.icon')
 (root/'JerkgramGlassUIPreviews/JerkgramGlassRevealPreview.png').rename(root/'JerkgramGlassUIPreviews/KagePrimaryPreview.png')
+for index in range(1,11):
+    folder = f'Kage{index:02}.alticon'
+    shutil.copytree(base/'icons'/folder,root/folder)

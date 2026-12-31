@@ -1,17 +1,52 @@
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index 7d13c484..f3c271eb 100644
+index 7d13c484..3255c52e 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
-@@ -353,7 +353,7 @@ alternate_icon_folders = [
+@@ -329,14 +329,16 @@ filegroup(
+ )
+ 
+ alternate_icon_folders = [
+-    "JerkGramSteelReveal",
+-    "JerkGramSteelSolid",
+-    "JerkGramRustReveal",
+-    "JerkGramRustSolid",
+-    "JerkGramInkReveal",
+-    "JerkGramInkSolid",
+-    "JerkGramOliveReveal",
+-    "JerkGramOliveSolid",
++    "Kage01",
++    "Kage02",
++    "Kage03",
++    "Kage04",
++    "Kage05",
++    "Kage06",
++    "Kage07",
++    "Kage08",
++    "Kage09",
++    "Kage10",
+     "BlackIcon",
+     "BlackClassicIcon",
+     "BlackFilledIcon",
+@@ -353,8 +355,7 @@ alternate_icon_folders = [
  
  composer_icon_folders = [
      "Telegram",
 -    "JerkgramGlassReveal",
+-    "JerkgramGlassSolid",
 +    "KagePrimary",
-     "JerkgramGlassSolid",
  ]
  
-@@ -662,7 +662,7 @@ plist_fragment(
+ [
+@@ -378,7 +379,7 @@ composer_icon_folders = [
+ filegroup(
+     name = "JerkgramGlassUIPreviews",
+     srcs = glob([
+-        "Telegram-iOS/JerkgramGlassUIPreviews/*.png",
++        "Telegram-iOS/JerkgramGlassUIPreviews/KagePrimaryPreview.png",
+     ]),
+ )
+ 
+@@ -662,7 +663,7 @@ plist_fragment(
      template =
      """
      <key>CFBundleDisplayName</key>
@@ -20,7 +55,7 @@ index 7d13c484..f3c271eb 100644
      """
  )
  
-@@ -1129,7 +1129,7 @@ plist_fragment(
+@@ -1129,7 +1130,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.Share</string>
      <key>CFBundleName</key>
@@ -29,7 +64,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1235,7 +1235,7 @@ plist_fragment(
+@@ -1235,7 +1236,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.NotificationContent</string>
      <key>CFBundleName</key>
@@ -38,7 +73,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1345,7 +1345,7 @@ plist_fragment(
+@@ -1345,7 +1346,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.Widget</string>
      <key>CFBundleName</key>
@@ -47,7 +82,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1499,7 +1499,7 @@ plist_fragment(
+@@ -1499,7 +1500,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.SiriIntents</string>
      <key>CFBundleName</key>
@@ -56,7 +91,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1665,7 +1665,7 @@ plist_fragment(
+@@ -1665,7 +1666,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.BroadcastUpload</string>
      <key>CFBundleName</key>
@@ -65,7 +100,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1760,7 +1760,7 @@ plist_fragment(
+@@ -1760,7 +1761,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.NotificationService</string>
      <key>CFBundleName</key>
@@ -74,7 +109,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1829,11 +1829,11 @@ plist_fragment(
+@@ -1829,11 +1830,11 @@ plist_fragment(
      <key>CFBundleDevelopmentRegion</key>
      <string>en</string>
      <key>CFBundleDisplayName</key>
@@ -88,7 +123,7 @@ index 7d13c484..f3c271eb 100644
      <key>CFBundlePackageType</key>
      <string>APPL</string>
      <key>JerkgramReleaseMetadataVersion</key>
-@@ -2078,7 +2078,7 @@ ios_application(
+@@ -2078,7 +2079,7 @@ ios_application(
          ":UrlTypesInfoPlist",
      ],
      app_icons = [ ":{}_icon".format(name) for name in composer_icon_folders ],
@@ -210,6 +245,31 @@ index 05842171..e148b23e 100644
          }
      }
  }
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
+index b9dd707e..656d77bb 100644
+--- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
++++ b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsController.swift
+@@ -492,12 +492,19 @@ private func appearancePage(context: AccountContext) -> JerkgramPageController {
+                 Row(17, 3, ru ? "Приватность шапки чата" : "Chat Header Privacy", .header),
+                 Row(18, 3, ru ? "Показываю телефон" : "Showing My Phone", .toggle(.hideHeaderOnScreen, capturePrivacy.hideOnScreen)),
+                 Row(19, 3, ru ? "Приватный захват" : "Private Capture", .toggle(.hideHeaderInCapture, capturePrivacy.hideInCapture)),
+-                Row(20, 3, ru ? "Скрывает имя и аватарку в шапке. Защиту снимков и записи проверяйте на своей версии iOS." : "Hides the name and avatar in the chat header. Verify screenshots and recordings on your iOS version.", .hint)
++                Row(20, 3, ru ? "Скрывает имя и аватарку в шапке. Защиту снимков и записи проверяйте на своей версии iOS." : "Hides the name and avatar in the chat header. Verify screenshots and recordings on your iOS version.", .hint),
++                Row(21, 4, ru ? "Оформление Kage" : "Kage Appearance", .header),
++                Row(22, 4, ru ? "Шапки профилей" : "Profile headers", .link("")),
++                Row(23, 4, ru ? "Иконка приложения" : "App icon", .link(""))
+             ]
+         }
+     }
+     return pageController(context: context, page: .appearance, rows: rows, route: { id in
+         switch id {
++        case 22:
++            context.sharedContext.applicationBindings.presentNativeController(kageAppearance(context: context))
++            return nil
++        case 23: return themeSettingsController(context: context, focusOnItemTag: .icon)
+         case 7: return winterSettingsController(context: context)
+         case 8: return winterDecorationsController(context: context)
+         case 9: return jerkgramTabBarController(context: context)
 diff --git a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift b/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift
 index 3ff5938f..d1963037 100644
 --- a/submodules/SettingsUI/Sources/Jerkgram/JerkgramSettingsStrings.swift
@@ -238,6 +298,166 @@ index 3ff5938f..d1963037 100644
      var build: String { self.russian ? "Сборка" : "Build" }
      var base: String { self.russian ? "База Telegram" : "Telegram Base" }
      var textSending: String { self.russian ? "Отправка текста" : "Text Sending" }
+diff --git a/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift b/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift
+new file mode 100644
+index 00000000..79c0c2fc
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/Jerkgram/KageAppearance.swift
+@@ -0,0 +1,154 @@
++import UIKit
++import PhotosUI
++import ImageIO
++
++import AccountContext
++import TelegramCore
++
++public struct KageSkin: Codable {
++    public var tint = 0
++    public var style = 0
++    public var background: Data?
++    public var frame: Int?
++    public var position: Int?
++    public var direction: Int?
++    public var accent: Int?
++    public init() {}
++    public static let changed = Notification.Name("Kage.Skin.changed")
++    static func key(_ account: Int64, _ peer: Int64?) -> String {
++        return "kage.profile." + String(account) + "." + (peer.map { String($0) } ?? "default")
++    }
++    public static func read(_ account: Int64, _ peer: Int64?) -> KageSkin {
++        let defaults = UserDefaults.standard
++        let bytes = defaults.data(forKey: key(account, peer)) ?? defaults.data(forKey: key(account, nil))
++        guard let bytes, let skin = try? PropertyListDecoder().decode(Self.self, from: bytes) else { return Self() }
++        return skin
++    }
++}
++
++public func kageAppearance(context: AccountContext, peer: Int64? = nil) -> UIViewController {
++    let owner = context.account.peerId.toInt64()
++    let editor = KageEditor()
++    let key = KageSkin.key(owner, peer)
++    editor.profile = KageSkin.read(owner, peer)
++    editor.single = peer != nil
++    editor.finish = { value in
++        if let value {
++            guard let data = try? PropertyListEncoder().encode(value) else { return }
++            UserDefaults.standard.set(data, forKey: key)
++        } else {
++            UserDefaults.standard.removeObject(forKey: key)
++        }
++        NotificationCenter.default.post(name: KageSkin.changed, object: nil)
++    }
++    return editor
++}
++
++private final class KageEditor: UIViewController, PHPickerViewControllerDelegate {
++    var profile = KageSkin()
++    var single = false
++    var finish: ((KageSkin?) -> Void)?
++    private let ring = UISegmentedControl(items: ["Нет", "Круг", "Скругление", "Пунктир"])
++    private let placement = UISegmentedControl(items: ["Верх", "Центр", "Низ"])
++    private let gradient = UISegmentedControl(items: ["Ровный", "Вниз", "По диагонали"])
++    private let accent = UISegmentedControl(items: ["Ирис", "Мята", "Коралл", "Золото"])
++    private let tint = UISegmentedControl(items: ["Авто", "Ирис", "Море", "Роза"])
++    private let style = UISegmentedControl(items: ["Обычный", "Жирный", "Курсив"])
++    private let backdrop = UIButton(type: .system)
++    private let save = UIButton(type: .system)
++    private var progress: Progress?
++    deinit { progress?.cancel() }
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++        view.backgroundColor = .systemBackground
++        let scroll = UIScrollView()
++        scroll.translatesAutoresizingMaskIntoConstraints = false
++        scroll.keyboardDismissMode = .interactive
++        view.addSubview(scroll)
++        let stack = UIStackView()
++        stack.axis = .vertical
++        stack.spacing = 14
++        stack.translatesAutoresizingMaskIntoConstraints = false
++        scroll.addSubview(stack)
++        NSLayoutConstraint.activate([
++            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
++            scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
++            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
++            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
++            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
++            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
++            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
++            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
++            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)
++        ])
++        let label = UILabel()
++        label.text = single ? "Шапка этого профиля" : "Шапки профилей · Этот аккаунт"
++        label.numberOfLines = 0
++        label.font = .preferredFont(forTextStyle: .title2)
++        stack.addArrangedSubview(label)
++        for (title, segment, value) in [("Оттенок фона", tint, profile.tint), ("Градиент", gradient, profile.direction ?? 0), ("Положение изображения", placement, profile.position ?? 1), ("Акцент", accent, profile.accent ?? 0), ("Рамка аватара", ring, profile.frame ?? 0), ("Шрифт имени", style, profile.style)] {
++            let caption = UILabel()
++            caption.text = title
++            caption.font = .preferredFont(forTextStyle: .subheadline)
++            caption.textColor = .secondaryLabel
++            stack.addArrangedSubview(caption)
++            segment.selectedSegmentIndex = (0..<segment.numberOfSegments).contains(value) ? value : 0
++            segment.accessibilityLabel = title
++            stack.addArrangedSubview(segment)
++        }
++        let reset = UIButton(type: .system)
++        let cancel = UIButton(type: .system)
++        for (button, title, action) in [(backdrop,profile.background == nil ? "Выбрать фон" : "Заменить фон",#selector(pickBackground)),(UIButton(type: .system),"Убрать изображение",#selector(clearBackground)),(save,"Сохранить",#selector(commit)),(reset,single ? "Вернуть стиль аккаунта" : "Сбросить оформление",#selector(restore)),(cancel,"Отмена",#selector(close))] {
++            button.setTitle(title, for: .normal)
++            button.addTarget(self, action: action, for: .touchUpInside)
++            stack.addArrangedSubview(button)
++        }
++        reset.tintColor = .systemRed
++        view.tintColor = .systemPurple
++    }
++    @objc private func close() { progress?.cancel(); dismiss(animated: true) }
++    @objc private func restore() { finish?(nil); close() }
++    @objc private func commit() {
++        profile.position = placement.selectedSegmentIndex
++        profile.direction = gradient.selectedSegmentIndex
++        profile.frame = ring.selectedSegmentIndex
++        profile.accent = accent.selectedSegmentIndex
++        profile.tint = tint.selectedSegmentIndex
++        profile.style = style.selectedSegmentIndex
++        finish?(profile)
++        close()
++    }
++    @objc private func clearBackground() {
++        profile.background = nil
++        backdrop.setTitle("Выбрать фон", for: .normal)
++    }
++    @objc private func pickBackground() {
++        var config = PHPickerConfiguration()
++        config.filter = .images
++        let picker = PHPickerViewController(configuration: config)
++        picker.delegate = self
++        present(picker, animated: true)
++    }
++    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
++        picker.dismiss(animated: true)
++        guard let provider = results.first?.itemProvider else { return }
++        view.endEditing(true)
++        backdrop.isEnabled = false
++        save.isEnabled = false
++        progress = provider.loadFileRepresentation(forTypeIdentifier: "public.image") { [weak self] url, _ in
++            let data: Data? = url.flatMap { url in
++                guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
++                      let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1280] as CFDictionary) else { return nil }
++                return UIImage(cgImage: thumb).jpegData(compressionQuality: 0.88)
++            }
++            DispatchQueue.main.async {
++                guard let self else { return }
++                if let data { self.profile.background = data }
++                self.backdrop.isEnabled = true
++                self.backdrop.setTitle(data == nil ? "Ошибка · Повторить" : "Фон выбран · Заменить", for: .normal)
++                self.save.isEnabled = true
++            }
++        }
++    }
++}
 diff --git a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift b/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift
 index 10e39570..dce630c9 100644
 --- a/submodules/SettingsUI/Sources/Jerkgram/PersonalSettingsArchive.swift
@@ -291,20 +511,48 @@ index 51d7acc8..195d370a 100644
              TextAlertAction(type: .genericAction, title: self.data.strings.Common_Cancel, action: {}),
              TextAlertAction(type: .defaultAction, title: self.ru ? "Копировать код" : "Copy code", action: { [weak self] in
 diff --git a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
-index ec084aa5..bcc18680 100644
+index ec084aa5..d6f9d8f7 100644
 --- a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
 +++ b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
-@@ -473,8 +473,8 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
+@@ -473,26 +473,18 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                              var name = "Icon"
                              var bordered = true
                              switch icon.name {
 -                                case "JerkgramGlassReveal":
 -                                    name = "Glass Reveal"
+-                                case "JerkgramGlassSolid":
+-                                    name = "Glass Solid"
+-                                case "JerkGramSteelReveal":
+-                                    name = "Steel"
+-                                case "JerkGramSteelSolid":
+-                                    name = "Steel Solid"
+-                                case "JerkGramRustReveal":
+-                                    name = "Rust"
+-                                case "JerkGramRustSolid":
+-                                    name = "Rust Solid"
+-                                case "JerkGramInkReveal":
+-                                    name = "Ink"
+-                                case "JerkGramInkSolid":
+-                                    name = "Ink Solid"
+-                                case "JerkGramOliveReveal":
+-                                    name = "Olive"
+-                                case "JerkGramOliveSolid":
+-                                    name = "Olive Solid"
 +                                case "KagePrimary":
 +                                    name = "Kage"
-                                 case "JerkgramGlassSolid":
-                                     name = "Glass Solid"
-                                 case "JerkGramSteelReveal":
++                                case "Kage01": name = "01 Eclipse"
++                                case "Kage02": name = "02 Fold"
++                                case "Kage03": name = "03 Signal"
++                                case "Kage04": name = "04 Bloom"
++                                case "Kage05": name = "05 Ink"
++                                case "Kage06": name = "06 Portal"
++                                case "Kage07": name = "07 Orbit"
++                                case "Kage08": name = "08 Ghost"
++                                case "Kage09": name = "09 Rush"
++                                case "Kage10": name = "10 Echo"
+                                 case "BlueIcon":
+                                     name = item.strings.Appearance_AppIconDefault
+                                 case "BlackIcon":
 diff --git a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift b/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
 index 6dbc0049..e4aeac48 100644
 --- a/submodules/TelegramPresentationData/Sources/JerkgramStrings.swift
@@ -510,7 +758,7 @@ index 6dbc0049..e4aeac48 100644
      var archiveErrorConflicts: String { self.languageCode == "ru" ? "В архиве найдены конфликты. Выберите способ объединения и повторите импорт." : "The archive contains conflicts. Choose how to merge them and retry the import." }
      var archiveErrorGeneric: String { self.languageCode == "ru" ? "Не удалось обработать архив. Проверьте файл, пароль и свободное место, затем повторите попытку." : "Couldn't process the archive. Check the file, password and free storage, then try again." }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
-index 6260fe9b..19b410e0 100644
+index 6260fe9b..7bf2d676 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 @@ -111,9 +111,28 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
@@ -547,7 +795,7 @@ index 6260fe9b..19b410e0 100644
                  }
                  
 +                if !item.message.text.isEmpty, let local = KageText.read(KageText.key(item.context.account.peerId.toInt64(), item.message.id)) {
-+                    rawText = (item.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "〔локально〕 " : "〔local〕 ") + local
++                    rawText = local
 +                    messageEntities = []
 +                }
                  var formattedDateUpdatePeriod: Int32?
@@ -579,209 +827,121 @@ index 6260fe9b..19b410e0 100644
                                  itemApply?.setInvertOffsetDirection()
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
 new file mode 100644
-index 00000000..e2fb071a
+index 00000000..5622b5f1
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/KageProfile.swift
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,91 @@
 +import UIKit
-+import PhotosUI
-+import ImageIO
++import SettingsUI
 +
-+struct KageProfile: Codable {
-+    var first = ""
-+    var last = ""
-+    var bio = ""
-+    var tint = 0
-+    var style = 0
-+    var avatar: Data?
-+    var background: Data?
-+    static func read(_ key: String) -> KageProfile {
-+        guard let data = UserDefaults.standard.data(forKey: key), let value = try? PropertyListDecoder().decode(Self.self, from: data) else { return Self() }
-+        return value
-+    }
-+}
++final class KageHeaderArtwork {
++    private let background = UIView()
++    private let image = UIImageView()
++    private let shade = CAGradientLayer()
++    private let border = CAShapeLayer()
++    private var generation = 0
++    private var ring = 0
++    private var anchor: CGFloat = 0.5
++    private var enabled = false
++    private static let decode = DispatchQueue(label: "Kage.Header.Image", qos: .userInitiated)
 +
-+final class KageEditor: UIViewController, PHPickerViewControllerDelegate {
-+    var profile = KageProfile()
-+    var finish: ((KageProfile?) -> Void)?
-+    private let first = UITextField()
-+    private let last = UITextField()
-+    private let bio = UITextField()
-+    private let tint = UISegmentedControl(items: ["Авто", "Ирис", "Море", "Роза"])
-+    private let style = UISegmentedControl(items: ["Обычный", "Жирный", "Курсив"])
-+    private let avatar = UIButton(type: .system)
-+    private let backdrop = UIButton(type: .system)
-+    private var pickingBackdrop = false
-+    private let save = UIButton(type: .system)
-+    private var progress: Progress?
-+    deinit { progress?.cancel() }
++    init() {
++        background.clipsToBounds = true
++        background.isUserInteractionEnabled = false
++        image.alpha = 0.48
++        background.addSubview(image)
++        background.layer.addSublayer(shade)
++        border.lineWidth = 2.5
++        border.fillColor = nil
++        border.lineCap = .round
++    }
 +
-+    override func viewDidLoad() {
-+        super.viewDidLoad()
-+        view.backgroundColor = .systemBackground
-+        let scroll = UIScrollView()
-+        scroll.translatesAutoresizingMaskIntoConstraints = false
-+        scroll.keyboardDismissMode = .interactive
-+        view.addSubview(scroll)
-+        let stack = UIStackView()
-+        stack.axis = .vertical
-+        stack.spacing = 14
-+        stack.translatesAutoresizingMaskIntoConstraints = false
-+        scroll.addSubview(stack)
-+        NSLayoutConstraint.activate([
-+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-+            scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
-+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
-+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
-+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
-+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
-+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40)
-+        ])
-+        let label = UILabel()
-+        label.text = "Kage · Только на этом устройстве"
-+        label.numberOfLines = 0
-+        label.font = .preferredFont(forTextStyle: .headline)
-+        stack.addArrangedSubview(label)
-+        for (field, hint, value) in [(first,"Имя",profile.first),(last,"Фамилия",profile.last),(bio,"Описание",profile.bio)] {
-+            field.placeholder = hint
-+            field.text = value
-+            field.borderStyle = .roundedRect
-+            stack.addArrangedSubview(field)
-+        }
-+        tint.selectedSegmentIndex = profile.tint
-+        style.selectedSegmentIndex = profile.style
-+        stack.addArrangedSubview(tint)
-+        stack.addArrangedSubview(style)
-+        let reset = UIButton(type: .system)
-+        let cancel = UIButton(type: .system)
-+        for (button, title, action) in [(avatar,"Выбрать аватар",#selector(pick)),(backdrop,"Выбрать фон",#selector(pickBackground)),(UIButton(type: .system),"Убрать локальный аватар",#selector(clearPhoto)),(UIButton(type: .system),"Убрать локальный фон",#selector(clearBackground)),(save,"Сохранить",#selector(commit)),(reset,"Вернуть оригинал",#selector(restore)),(cancel,"Отмена",#selector(close))] {
-+            button.setTitle(title, for: .normal)
-+            button.addTarget(self, action: action, for: .touchUpInside)
-+            stack.addArrangedSubview(button)
-+        }
-+        reset.tintColor = .systemRed
-+        view.tintColor = .systemPurple
-+    }
-+    @objc private func close() { progress?.cancel(); dismiss(animated: true) }
-+    @objc private func restore() { finish?(nil); close() }
-+    @objc private func commit() {
-+        profile.first = first.text ?? ""
-+        profile.last = last.text ?? ""
-+        profile.bio = bio.text ?? ""
-+        profile.tint = tint.selectedSegmentIndex
-+        profile.style = style.selectedSegmentIndex
-+        finish?(profile)
-+        close()
-+    }
-+    @objc private func clearPhoto() {
-+        profile.avatar = nil
-+        avatar.setTitle("Выбрать аватар", for: .normal)
-+    }
-+    @objc private func clearBackground() {
-+        profile.background = nil
-+        backdrop.setTitle("Выбрать фон", for: .normal)
-+    }
-+    @objc private func pickBackground() { choose(true) }
-+    @objc private func pick() { choose(false) }
-+    private func choose(_ isBackground: Bool) {
-+        pickingBackdrop = isBackground
-+        var config = PHPickerConfiguration()
-+        config.filter = .images
-+        let picker = PHPickerViewController(configuration: config)
-+        picker.delegate = self
-+        present(picker, animated: true)
-+    }
-+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-+        picker.dismiss(animated: true)
-+        guard let provider = results.first?.itemProvider else { return }
-+        let background = pickingBackdrop
-+        view.endEditing(true)
-+        backdrop.isEnabled = false
-+        avatar.isEnabled = false
-+        save.isEnabled = false
-+        progress = provider.loadFileRepresentation(forTypeIdentifier: "public.image") { [weak self] url, _ in
-+            let data: Data? = url.flatMap { url in
-+                guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-+                      let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: (background ? 1280 : 640)] as CFDictionary) else { return nil }
-+                return UIImage(cgImage: thumb).jpegData(compressionQuality: 0.88)
-+            }
-+            DispatchQueue.main.async {
-+                guard let self else { return }
-+                if let data {
-+                    if background { self.profile.background = data } else { self.profile.avatar = data }
++    func configure(_ value: KageSkin) {
++        generation &+= 1
++        let ticket = generation
++        anchor = value.position == 0 ? 0 : (value.position == 2 ? 1 : 0.5)
++        let accents: [UIColor] = [.systemPurple, .systemMint, .systemPink, .systemOrange]
++        let accent = accents[min(3, max(0, value.accent ?? 0))]
++        let palette: [UIColor] = [.clear, .systemPurple, .systemTeal, .systemPink]
++        let tint = palette[min(3, max(0, value.tint))]
++        let gradient = (value.direction ?? 0) != 0
++        let first = gradient && value.tint == 0 ? accent : tint
++        let second = gradient ? accent.withAlphaComponent(0.08) : first.withAlphaComponent(value.tint == 0 ? 0 : 0.26)
++        shade.startPoint = CGPoint(x: value.direction == 2 ? 0 : 0.5, y: 0)
++        shade.endPoint = CGPoint(x: value.direction == 2 ? 1 : 0.5, y: 1)
++        shade.colors = [first.withAlphaComponent(gradient ? 0.50 : (value.tint == 0 ? 0 : 0.26)).cgColor, second.cgColor]
++        ring = value.frame ?? 0
++        border.strokeColor = accent.cgColor
++        border.lineDashPattern = ring == 3 ? [5, 5] : nil
++        border.path = nil
++        enabled = value.background != nil || value.tint != 0 || gradient
++        background.isHidden = !enabled
++        image.image = nil
++        if let bytes = value.background {
++            Self.decode.async { [weak self] in
++                guard self != nil, let raw = UIImage(data: bytes) else { return }
++                let decoded = raw.preparingForDisplay() ?? raw
++                DispatchQueue.main.async { [weak self] in
++                    guard let self, self.generation == ticket else { return }
++                    self.image.image = decoded
++                    self.placeImage()
 +                }
-+                self.backdrop.isEnabled = true
-+                (background ? self.backdrop : self.avatar).setTitle(data == nil ? "Ошибка · Повторить" : (background ? "Фон выбран · Заменить" : "Фото выбрано · Заменить"), for: .normal)
-+                self.avatar.isEnabled = true
-+                self.save.isEnabled = true
 +            }
 +        }
++    }
++
++    private func placeImage() {
++        guard let size = image.image?.size, size.width > 0, size.height > 0 else { return }
++        let bounds = background.bounds
++        let scale = max(bounds.width / size.width, bounds.height / size.height)
++        image.frame = CGRect(x: (bounds.width - size.width * scale) * 0.5, y: (bounds.height - size.height * scale) * anchor, width: size.width * scale, height: size.height * scale)
++    }
++
++    func update(in container: UIView, size: CGSize, avatar: CGRect, expanded: Bool) {
++        guard enabled || ring != 0 || border.superlayer != nil else { return }
++        CATransaction.begin()
++        CATransaction.setDisableActions(true)
++        defer { CATransaction.commit() }
++        if enabled && background.superview == nil { container.insertSubview(background, at: 0) }
++        background.isHidden = !enabled || expanded
++        if enabled && !expanded && background.bounds.size != size {
++            background.frame = CGRect(origin: .zero, size: size)
++            shade.frame = background.bounds
++            placeImage()
++        }
++        if ring == 0 || expanded || avatar.width < 48 {
++            border.removeFromSuperlayer()
++            return
++        }
++        if border.superlayer == nil { container.layer.addSublayer(border) }
++        let rect = avatar.insetBy(dx: -4, dy: -4)
++        if border.bounds.size != rect.size || border.path == nil {
++            border.bounds = CGRect(origin: .zero, size: rect.size)
++            border.path = UIBezierPath(roundedRect: border.bounds, cornerRadius: rect.width * (ring == 2 ? 0.28 : 0.5)).cgPath
++        }
++        border.position = CGPoint(x: rect.midX, y: rect.midY)
 +    }
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index 8066dafa..4ef20f3a 100644
+index 8066dafa..f5712cde 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-@@ -249,6 +249,42 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -249,6 +249,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      var requestAvatarExpansion: ((Bool, [AvatarGalleryEntry], AvatarGalleryEntry?, (ASDisplayNode, CGRect, () -> (UIView?, UIView?))?) -> Void)?
      var requestOpenAvatarForEditing: ((Bool) -> Void)?
      var cancelUpload: (() -> Void)?
-+    var openKage: (() -> Void)?
-+    private let kageButton = UIButton(type: .system)
-+    private let kagePhoto = UIImageView()
-+    private let kageBackdrop = UIView()
-+    private let kageWallpaper = UIImageView()
-+    private var kageGeneration = 0
-+    private static let kageDecode = DispatchQueue(label: "Kage.Profile.Decode", qos: .userInitiated)
-+    var kage = KageProfile() {
-+        didSet {
-+            kageGeneration &+= 1
-+            let generation = kageGeneration
-+            kageWallpaper.contentMode = .scaleAspectFill
-+            kageWallpaper.clipsToBounds = true
-+            kageWallpaper.alpha = 0.52
-+            kageWallpaper.image = nil
-+            kagePhoto.image = nil
-+            if kage.avatar != nil || kage.background != nil {
-+                Self.kageDecode.async { [weak self, value = kage] in
-+                    guard self != nil else { return }
-+                    let photo = value.avatar.flatMap { UIImage(data: $0)?.preparingForDisplay() }
-+                    let wallpaper = value.background.flatMap { UIImage(data: $0)?.preparingForDisplay() }
-+                    DispatchQueue.main.async { [weak self] in
-+                        guard let self, self.kageGeneration == generation else { return }
-+                        self.kagePhoto.image = photo
-+                        self.kageWallpaper.image = wallpaper
-+                        self.requestUpdateLayout?(false)
-+                    }
-+                }
-+            }
-+            kagePhoto.contentMode = .scaleAspectFill
-+            kagePhoto.clipsToBounds = true
-+            kageBackdrop.backgroundColor = [UIColor.clear, .systemPurple, .systemTeal, .systemPink][kage.tint].withAlphaComponent(kage.tint == 0 ? 0 : 0.26)
-+        }
++    private let kageArtwork = KageHeaderArtwork()
++    var kage = KageSkin() {
++        didSet { kageArtwork.configure(kage) }
 +    }
-+    @objc private func editKage() { openKage?() }
 +
      var requestUpdateLayout: ((Bool) -> Void)?
      var animateOverlaysFadeIn: (() -> Void)?
      var updateUnderHeaderContentsAlpha: ((CGFloat, ContainedViewLayoutTransition) -> Void)?
-@@ -1292,7 +1328,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
-         let titleStringText: String
-         let smallTitleAttributes: MultiScaleTextState.Attributes
-         let titleAttributes: MultiScaleTextState.Attributes
--        let subtitleStringText: String
-+        var subtitleStringText: String
-         var subtitleAttributedText: NSAttributedString?
-         let smallSubtitleAttributes: MultiScaleTextState.Attributes
-         let subtitleAttributes: MultiScaleTextState.Attributes
-@@ -1339,9 +1375,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1339,9 +1344,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  }
              }
  
-+            let alias = [kage.first, kage.last].filter { !$0.isEmpty }.joined(separator: " ")
-+            if !alias.isEmpty { title = alias + " · K" }
 +            let kageFont = kage.style == 1 ? UIFont.boldSystemFont(ofSize: 28) : (kage.style == 2 ? UIFont.italicSystemFont(ofSize: 28) : Font.medium(28.0))
              titleStringText = title
 -            titleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white)
@@ -791,75 +951,56 @@ index 8066dafa..4ef20f3a 100644
              
              if self.isSettings, case let .user(user) = peer {
                  let hidden = user.id == self.context.account.peerId && JerkgramOwnPhonePreference.isHidden(self.context)
-@@ -1467,6 +1506,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
-             usernameString = ("", MultiScaleTextState.Attributes(font: Font.regular(16.0), color: .white))
-         }
-         
-+        if !kage.bio.isEmpty {
-+            subtitleStringText = kage.bio
-+            subtitleAttributedText = nil
-+        }
-         let textSideInset: CGFloat = 36.0
-         let expandedAvatarHeight: CGFloat = expandedAvatarListSize.height
-         
-@@ -2505,6 +2548,29 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2505,6 +2511,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              backgroundFrame = CGRect(origin: CGPoint(x: 0.0, y: -2000.0 + apparentHeight), size: CGSize(width: width, height: 2000.0))
          }
          
-+        if kageButton.superview == nil {
-+            kageButton.setTitle("Kage ✎", for: .normal)
-+            kageButton.setTitleColor(.white, for: .normal)
-+            kageButton.backgroundColor = UIColor(rgb: 0x6235ab)
-+            kageButton.layer.cornerRadius = 16
-+            kageButton.accessibilityLabel = "Локальный профиль Kage"
-+            kageButton.addTarget(self, action: #selector(editKage), for: .touchUpInside)
-+            regularContentNode.view.addSubview(kageButton)
-+            kageBackdrop.isUserInteractionEnabled = false
-+            regularContentNode.view.insertSubview(kageBackdrop, at: 0)
-+            regularContentNode.view.insertSubview(kageWallpaper, at: 0)
-+            regularContentNode.view.addSubview(kagePhoto)
-+        }
-+        kageButton.frame = CGRect(x: width - 98, y: roundAvatarFrame.midY - 16, width: 82, height: 32)
-+        kageButton.isHidden = isSearching || isMediaOnly || isAvatarExpanded || roundAvatarFrame.midY < navigationHeight + 20
-+        kageBackdrop.frame = CGRect(x: 0, y: 0, width: width, height: max(0, resolvedHeight))
-+        if kageWallpaper.image != nil && kageWallpaper.frame != kageBackdrop.frame {
-+            kageWallpaper.frame = kageBackdrop.frame
-+        }
-+        kageWallpaper.isHidden = isAvatarExpanded || kageWallpaper.image == nil
-+        kagePhoto.frame = roundAvatarFrame
-+        kagePhoto.layer.cornerRadius = roundAvatarFrame.width * 0.5
-+        kagePhoto.isHidden = isAvatarExpanded || kagePhoto.image == nil
++        kageArtwork.update(in: self.regularContentNode.view, size: CGSize(width: width, height: max(0, resolvedHeight)), avatar: roundAvatarFrame, expanded: self.isAvatarExpanded)
          transition.updateFrame(node: self.regularContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: width, height: resolvedHeight)))
          
          transition.updateFrameAdditive(node: self.buttonsContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: apparentBackgroundHeight - backgroundHeight), size: CGSize(width: width, height: 1000.0)))
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index ca1c904c..25746dbd 100644
+index ca1c904c..e4f9450a 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -1760,6 +1760,23 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -1760,6 +1760,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              navigationBar.layer.animateAlpha(from: 0.0, to: navigationBar.alpha, duration: 0.25)
          }
          
-+        let kageKey = "kage.profile.\(self.context.account.peerId.toInt64()).\(self.peerId.toInt64())"
-+        self.headerNode.kage = KageProfile.read(kageKey)
-+        self.headerNode.openKage = { [weak self, weak controller] in
-+            guard let self else { return }
-+            let editor = KageEditor()
-+            editor.profile = self.headerNode.kage
-+            editor.finish = { [weak self] value in
-+                if let value, let data = try? PropertyListEncoder().encode(value) {
-+                    UserDefaults.standard.set(data, forKey: kageKey)
-+                } else {
-+                    UserDefaults.standard.removeObject(forKey: kageKey)
-+                }
-+                self?.headerNode.kage = value ?? KageProfile()
-+                self?.requestLayout()
-+            }
-+            controller?.present(editor, animated: true)
-+        }
++        self.headerNode.kage = KageSkin.read(self.context.account.peerId.toInt64(), self.peerId.toInt64())
++        NotificationCenter.default.addObserver(self, selector: #selector(self.refreshKageSkin), name: KageSkin.changed, object: nil)
          self.headerNode.requestUpdateLayout = { [weak self] animated in
              guard let strongSelf = self else {
                  return
+@@ -4948,6 +4950,11 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+         return result
+     }
+     
++    @objc private func refreshKageSkin() {
++        self.headerNode.kage = KageSkin.read(self.context.account.peerId.toInt64(), self.peerId.toInt64())
++        self.requestLayout()
++    }
++
+     private func requestLayout(animated: Bool = false) {
+         self.headerNode.requestUpdateLayout?(animated)
+     }
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+index 9d9bf79f..12540301 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+@@ -409,6 +409,12 @@ extension PeerInfoScreenNode {
+                     })))
+                 }
+                 
++                items.append(.action(ContextMenuActionItem(text: presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Оформление шапки" : "Header appearance", icon: { theme in PeerInfoChatMenus.decorationIcon(theme) }, action: { [weak self] menu, _ in
++                    menu?.dismiss(completion: { [weak self] in
++                        guard let self else { return }
++                        self.context.sharedContext.applicationBindings.presentNativeController(kageAppearance(context: self.context, peer: self.peerId.toInt64()))
++                    })
++                })))
+                 if let profile = strongSelf.controller, let export = PeerInfoChatMenus.exportItem(profile: profile, context: strongSelf.context, peerId: strongSelf.peerId) {
+                     items.append(export)
+                 }
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
 index c47be628..5b0f4e82 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/JerkgramStorageOverviewView.swift
@@ -879,20 +1020,66 @@ index c47be628..5b0f4e82 100644
                  if view.superview == nil { self.addSubview(view) }
                  view.accessibilityTraits = .header
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
-index ebbe2fb6..6ca08ca8 100644
+index ebbe2fb6..05397c87 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
 +++ b/submodules/TelegramUI/Sources/AppDelegate.swift
-@@ -1080,7 +1080,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
-                     PresentationAppIcon(name: "JerkGramInkSolid", imageName: "JerkGramInkSolid"),
-                     PresentationAppIcon(name: "JerkGramOliveReveal", imageName: "JerkGramOliveReveal"),
-                     PresentationAppIcon(name: "JerkGramOliveSolid", imageName: "JerkGramOliveSolid"),
+@@ -1072,16 +1072,17 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         }, getAvailableAlternateIcons: {
+             if #available(iOS 10.3, *) {
+                 var icons = [
+-                    PresentationAppIcon(name: "JerkGramSteelReveal", imageName: "JerkGramSteelReveal"),
+-                    PresentationAppIcon(name: "JerkGramSteelSolid", imageName: "JerkGramSteelSolid"),
+-                    PresentationAppIcon(name: "JerkGramRustReveal", imageName: "JerkGramRustReveal"),
+-                    PresentationAppIcon(name: "JerkGramRustSolid", imageName: "JerkGramRustSolid"),
+-                    PresentationAppIcon(name: "JerkGramInkReveal", imageName: "JerkGramInkReveal"),
+-                    PresentationAppIcon(name: "JerkGramInkSolid", imageName: "JerkGramInkSolid"),
+-                    PresentationAppIcon(name: "JerkGramOliveReveal", imageName: "JerkGramOliveReveal"),
+-                    PresentationAppIcon(name: "JerkGramOliveSolid", imageName: "JerkGramOliveSolid"),
 -                    PresentationAppIcon(name: "JerkgramGlassReveal", imageName: "JerkgramGlassRevealPreview", isDefault: true),
+-                    PresentationAppIcon(name: "JerkgramGlassSolid", imageName: "JerkgramGlassSolidPreview"),
 +                    PresentationAppIcon(name: "KagePrimary", imageName: "KagePrimaryPreview", isDefault: true),
-                     PresentationAppIcon(name: "JerkgramGlassSolid", imageName: "JerkgramGlassSolidPreview"),
++                    PresentationAppIcon(name: "Kage01", imageName: "Kage01"),
++                    PresentationAppIcon(name: "Kage02", imageName: "Kage02"),
++                    PresentationAppIcon(name: "Kage03", imageName: "Kage03"),
++                    PresentationAppIcon(name: "Kage04", imageName: "Kage04"),
++                    PresentationAppIcon(name: "Kage05", imageName: "Kage05"),
++                    PresentationAppIcon(name: "Kage06", imageName: "Kage06"),
++                    PresentationAppIcon(name: "Kage07", imageName: "Kage07"),
++                    PresentationAppIcon(name: "Kage08", imageName: "Kage08"),
++                    PresentationAppIcon(name: "Kage09", imageName: "Kage09"),
++                    PresentationAppIcon(name: "Kage10", imageName: "Kage10"),
                      PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon"),
                      PresentationAppIcon(name: "New2", imageName: "New2"),
+                     PresentationAppIcon(name: "New1", imageName: "New1"),
+@@ -1099,7 +1100,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+                 icons.append(PresentationAppIcon(name: "PremiumTurbo", imageName: "PremiumTurbo", isPremium: true))
+                 icons.append(PresentationAppIcon(name: "PremiumBlack", imageName: "PremiumBlack", isPremium: true))
+                 
+-                return icons
++                if !application.supportsAlternateIcons {
++                    return icons.filter { $0.isDefault }
++                }
++                let info = Bundle.main.infoDictionary
++                let ipad = UIDevice.current.userInterfaceIdiom == .pad
++                let dictionary = (ipad ? info?["CFBundleIcons~ipad"] : nil) ?? info?["CFBundleIcons"]
++                let registered = (dictionary as? [String: Any])?["CFBundleAlternateIcons"] as? [String: Any]
++                return icons.filter { $0.isDefault || registered?[$0.name] != nil }
+             } else {
+                 return []
+             }
+@@ -1110,6 +1118,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+                 return nil
+             }
+         }, requestSetAlternateIconName: { name, completion in
++            guard application.supportsAlternateIcons else {
++                completion(name == nil)
++                return
++            }
+             application.setAlternateIconName(name, completionHandler: { error in
+                 if let error = error {
+                    Logger.shared.log("App \(self.episodeId)", "failed to set alternate icon with error \(error.localizedDescription)")
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
-index 4df74f13..e33724d9 100644
+index 4df74f13..1e4d65c6 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
 @@ -110,7 +110,7 @@ extension ChatControllerImpl {
@@ -904,7 +1091,7 @@ index 4df74f13..e33724d9 100644
                  peerMessageAllowedReactions(context: self.context, message: topMessage, ignoreDefault: canBypassReactionRestrictions),
                  selection,
                  local ? tagMessageReactions(context: self.context, subPeerId: nil, local: true) : topMessageReactions(context: self.context, message: topMessage, subPeerId: self.chatLocation.threadId.flatMap(EnginePeer.Id.init), ignoreDefault: canBypassReactionRestrictions),
-@@ -973,6 +973,34 @@ private extension ChatControllerImpl {
+@@ -973,6 +973,36 @@ private extension ChatControllerImpl {
  
      // These are peers of Forward and Select. Only the two reversible rules
      // have a second step, to choose their scope against the latest snapshot.
@@ -913,7 +1100,9 @@ index 4df74f13..e33724d9 100644
 +        guard id.namespace == Namespaces.Message.Cloud, !message.text.isEmpty, id.peerId == self.chatLocation.peerId else { return [] }
 +        let key = KageText.key(self.context.account.peerId.toInt64(), id)
 +        let ru = self.presentationData.strings.baseLanguageCode.hasPrefix("ru")
-+        return [.action(ContextMenuActionItem(text: ru ? "Изменить на устройстве" : "Edit on device", icon: { _ in nil }, action: { [weak self] menu, _ in
++        return [.action(ContextMenuActionItem(text: ru ? "Изменить локально" : "Edit locally", icon: { theme in
++            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
++        }, action: { [weak self] menu, _ in
 +            menu?.dismiss(completion: { [weak self] in
 +                guard let self, self.chatLocation.peerId == id.peerId else { return }
 +                let saved = KageText.read(key)

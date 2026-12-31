@@ -30,3 +30,10 @@ for i,(name,b,c,a,e,shape) in enumerate(art):
  d.text((x,y+184),f'{i+1:02}   {name}',font=font(20),fill='#edeaff')
  sheet.paste(im.resize((64,64),Image.Resampling.LANCZOS),(44+i*104,695),mask.resize((64,64)))
 sheet.save(out/'Kage-247.png')
+for n in range(1,11):
+ key=f'Kage{n:02}'
+ folder=out/(key+'.alticon')
+ folder.mkdir(exist_ok=True)
+ with Image.open(out/(key+'.png')) as src:
+  for suffix,px in {'@2x':120,'@3x':180,'Ipad':76,'Ipad@2x':152,'LargeIpad@2x':167,'NotificationIcon':20,'NotificationIcon@2x':40,'NotificationIcon@3x':60}.items():
+   src.resize((px,px),Image.Resampling.LANCZOS).save(folder/(key+suffix+'.png'))
