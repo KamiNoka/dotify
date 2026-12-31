@@ -86,15 +86,15 @@ jobs:
             --configurationPath="$RUNNER_TEMP/jerkgram-build.json" \
             --xcodeManagedCodesigning \
             --configuration=debug_arm64 \
-            --buildNumber=245
+            --buildNumber=246
           output="$RUNNER_TEMP/jerkgram-ipa"
           mkdir -p "$output"
           unzip -tq bazel-bin/Telegram/Telegram.ipa
           python3 ../package.py bazel-bin/Telegram/Telegram.ipa --verify
           shasum -a 256 bazel-bin/Telegram/Telegram.ipa
-          cp bazel-bin/Telegram/Telegram.ipa "$output/Kage-245-unconfigured.ipa"
+          cp bazel-bin/Telegram/Telegram.ipa "$output/Kage-246-unconfigured.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: Kage-245-package
-          path: ${{ runner.temp }}/jerkgram-ipa/Kage-245-unconfigured.ipa
+          name: Kage-246-package
+          path: ${{ runner.temp }}/jerkgram-ipa/Kage-246-unconfigured.ipa
           if-no-files-found: error
